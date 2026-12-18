@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Drape</title>
+<meta name="description" content="Photograph your clothes, type a vibe, get an outfit, and preview it on your avatar.">
+<meta name="theme-color" content="#3346ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Drape">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: one column on phones with a bottom tab bar; on wide screens the tabs move to the top and the closet becomes a wider grid. */
+:root{
+  --bg:#f2f3f5; --surface:#ffffff; --ink:#15161b; --muted:#666a76; --line:#dfe1e7;
+  --accent:#3346ff; --accent-ink:#ffffff; --soft:#e8ebff; --good:#1c8a4f; --warn:#b4540a; --danger:#c8312b;
+  --font-display:'Bricolage Grotesque','Avenir Next',system-ui,sans-serif;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1014; --surface:#181a20; --ink:#eef0f4; --muted:#9a9eab; --line:#2a2d36;
+    --accent:#8793ff; --accent-ink:#0f1014; --soft:#23263a; --good:#4cc888; --warn:#f0a15c; --danger:#ff7b72;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1014; --surface:#181a20; --ink:#eef0f4; --muted:#9a9eab; --line:#2a2d36;
+  --accent:#8793ff; --accent-ink:#0f1014; --soft:#23263a; --good:#4cc888; --warn:#f0a15c; --danger:#ff7b72;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font-body);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:var(--font-display);letter-spacing:-.01em;margin:0;text-wrap:balance}
+.app{min-height:100%;display:flex;flex-direction:column;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));padding-bottom:84px}
+.wrap{width:100%;max-width:980px;margin-inline:auto}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:14px 8px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:700;font-size:24px}
+.brand svg{width:30px;height:30px;border-radius:9px}
+.top-actions{display:flex;gap:8px;align-items:center}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:9px 16px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:8px;min-height:40px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.danger{color:var(--danger)}
+.btn.small{padding:6px 12px;min-height:32px;font-size:13px}
+.btn[disabled]{opacity:.5;cursor:default}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+nav.tabs button{flex:1;max-width:160px;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border-radius:12px;color:var(--muted);font-size:12px;font-weight:600}
+nav.tabs button svg{width:22px;height:22px}
+nav.tabs button[aria-selected="true"]{color:var(--accent);background:var(--soft)}
+@media (min-width:760px){
+  .app{padding-bottom:40px}
+  nav.tabs{position:static;border:0;background:none;padding:0;justify-content:flex-start;gap:6px;margin-bottom:14px}
+  nav.tabs button{flex:0 0 auto;flex-direction:row;gap:8px;font-size:14px;padding:9px 16px;max-width:none;border-radius:999px}
+}
+.view[hidden]{display:none}
+.lead{color:var(--muted);margin:2px 0 16px}
+.banner{background:var(--soft);border-radius:var(--radius);padding:12px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px;font-size:14px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:500}
+.chip[aria-pressed="true"],.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;text-align:left;padding:0;display:flex;flex-direction:column}
+button.card:hover{border-color:var(--accent)}
+.thumb{aspect-ratio:1;background:repeating-conic-gradient(var(--bg) 0 25%,var(--surface) 0 50%) 0 0/16px 16px;display:grid;place-items:center}
+.thumb img{width:100%;height:100%;object-fit:contain;padding:8px}
+.meta{padding:10px 12px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.meta b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta small{color:var(--muted);display:flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:50%;border:1px solid rgba(0,0,0,.2);flex:none}
+.sample-tag{font-size:11px;font-weight:600;color:var(--warn);text-transform:uppercase;letter-spacing:.06em}
+.empty{border:1px dashed var(--line);border-radius:var(--radius);padding:32px 16px;text-align:center;color:var(--muted)}
+.vibe-form{display:flex;gap:8px;margin-bottom:10px}
+.vibe-form input{flex:1;min-width:0;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:12px 18px;font-size:16px}
+.outfit{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-top:16px}
+.outfit-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px;margin-block:12px}
+.o-item{display:flex;flex-direction:column;gap:6px;min-width:0}
+.o-item .thumb{border-radius:12px;border:1px solid var(--line)}
+.o-item small{color:var(--muted);font-size:12px;line-height:1.3}
+.o-item b{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.why{color:var(--muted);margin:0 0 12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.counter{margin-left:auto;color:var(--muted);font-size:13px}
+.tryon{display:grid;gap:18px;grid-template-columns:1fr}
+@media (min-width:760px){.tryon{grid-template-columns:minmax(260px,340px) 1fr}}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:8px;display:grid;place-items:center}
+.stage svg{width:100%;max-width:300px;height:auto;max-height:68vh}
+.panel{display:flex;flex-direction:column;gap:16px;min-width:0}
+.field{display:flex;flex-direction:column;gap:6px}
+.field>label,.field>span.lab{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+.field select,.field input[type=text]{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 12px;font-size:15px;min-width:0;width:100%}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.sw{width:32px;height:32px;border-radius:50%;border:2px solid var(--surface);box-shadow:0 0 0 1px var(--line)}
+.sw[aria-pressed="true"]{box-shadow:0 0 0 2px var(--accent)}
+.slots{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+dialog{border:0;border-radius:18px;padding:0;background:var(--surface);color:var(--ink);width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,10,20,.55)}
+.dlg{padding:18px;display:flex;flex-direction:column;gap:14px}
+.dlg-head{display:flex;justify-content:space-between;align-items:center}
+.preview{display:grid;place-items:center;aspect-ratio:4/3;border-radius:12px;border:1px solid var(--line)}
+.preview img{max-width:100%;max-height:100%;object-fit:contain}
+.preview{background:repeating-conic-gradient(var(--bg) 0 25%,var(--surface) 0 50%) 0 0/16px 16px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;z-index:50;max-width:calc(100vw - 32px)}
+@media (min-width:760px){.toast{bottom:28px}}
+.busy{opacity:.6;pointer-events:none}
+.note{font-size:13px;color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){.card,.btn,.chip{transition:border-color .15s,background .15s}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="wrap">
+    <header class="top">
+      <div class="brand">
+        <svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#3346ff"/><g fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"><path d="M256 196v-20a34 34 0 1 0-34-34"/><path d="M256 196 118 292q-30 24 4 40h268q34-16 4-40z"/></g></svg>
+        Drape
+      </div>
+      <div class="top-actions">
+        <button class="btn small" id="installBtn" hidden>Install app</button>
+        <button class="btn small" id="themeBtn" aria-label="Switch light or dark theme">Theme</button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" data-view="closet" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V7a2 2 0 1 0-2-2"/><path d="m12 8-8.5 6a1.6 1.6 0 0 0 .9 2.9h15.2a1.6 1.6 0 0 0 .9-2.9z"/></svg>Closet</button>
+      <button role="tab" data-view="suggest" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="m19 16 .7 1.8L21.5 18.5l-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/></svg>Suggest</button>
+      <button role="tab" data-view="tryon" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="6" r="3"/><path d="M6 21v-5a6 6 0 0 1 12 0v5"/></svg>Avatar</button>
+    </nav>
+
+    <main>
+      <!-- CLOSET -->
+      <section class="view" id="view-closet">
+        <h1 style="font-size:28px">Your closet</h1>
+        <p class="lead">Add a photo of each piece. Drape removes the background and picks up the color.</p>
+        <div class="banner" id="sampleBanner" hidden>
+          <span>These are sample pieces so you can try the app. Upload your own, then clear the samples.</span>
+          <button class="btn small" id="clearSamples">Clear samples</button>
+        </div>
+        <div class="toolbar">
+          <label class="btn primary" for="fileInput">+ Add photos</label>
+          <input class="sr" type="file" id="fileInput" accept="image/*" multiple>
+          <div class="chips" id="catFilter" role="group" aria-label="Filter by type"></div>
+        </div>
+        <div class="grid" id="closetGrid"></div>
+        <p class="note" style="margin-top:18px">Photos stay on this device. Nothing is uploaded to a server.</p>
+      </section>
+
+      <!-- SUGGEST -->
+      <section class="view" id="view-suggest" hidden>
+        <h1 style="font-size:28px">What's the vibe today?</h1>
+        <p class="lead">Type a mood, a place or a plan. Drape builds the outfit from what you own.</p>
+        <form class="vibe-form" id="vibeForm">
+          <label class="sr" for="vibeInput">Vibe</label>
+          <input id="vibeInput" type="text" placeholder="e.g. chill college day, office meeting, date night" autocomplete="off">
+          <button class="btn primary" type="submit">Suggest</button>
+        </form>
+        <div class="chips" id="vibeChips" style="margin-bottom:6px"></div>
+        <div id="suggestOut"></div>
+      </section>
+
+      <!-- AVATAR -->
+      <section class="view" id="view-tryon" hidden>
+        <h1 style="font-size:28px">Your avatar</h1>
+        <p class="lead">Shape it to look like you, then put pieces from your closet on it.</p>
+        <div class="tryon">
+          <div class="stage" id="stage"></div>
+          <div class="panel">
+            <div class="field"><span class="lab">Skin tone</span><div class="swatches" id="skinSw"></div></div>
+            <div class="field"><span class="lab">Hair color</span><div class="swatches" id="hairSw"></div></div>
+            <div class="field"><label for="hairStyle">Hair style</label>
+              <select id="hairStyle"><option value="short">Short</option><option value="long">Long</option><option value="bun">Bun</option><option value="curly">Curly</option><option value="none">None</option></select></div>
+            <div class="field"><label for="build">Build</label>
+              <select id="build"><option value="slim">Slim</option><option value="regular">Regular</option><option value="broad">Broad</option></select></div>
+            <div class="field"><span class="lab">Outfit</span><div class="slots" id="slots"></div></div>
+            <div class="row"><button class="btn small" id="clearOutfit">Take everything off</button></div>
+            <p class="note">The avatar shows your photos flat on a mannequin, so you can judge colors and layering. It does not simulate how fabric hangs.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<dialog id="editor"><form method="dialog" class="dlg" id="editForm">
+  <div class="dlg-head"><h2 style="font-size:20px" id="editTitle">Edit piece</h2><button class="btn small" value="cancel" id="editClose" formnovalidate>Close</button></div>
+  <div class="preview" id="editPreview"></div>
+  <label class="chip" style="align-self:flex-start;display:flex;gap:8px;align-items:center"><input type="checkbox" id="cutToggle"> Remove background</label>
+  <div class="field"><label for="itemName">Name</label><input type="text" id="itemName" maxlength="40" placeholder="e.g. Black oversized tee"></div>
+  <div class="field"><span class="lab">Type</span><div class="seg" id="catSeg"></div></div>
+  <div class="field"><span class="lab">Good for</span><div class="seg" id="vibeSeg"></div></div>
+  <div class="field"><span class="lab">Color</span><div class="row"><input type="color" id="colorPick" aria-label="Pick color"><span id="colorName"></span></div></div>
+  <div class="row" style="justify-content:space-between">
+    <button class="btn danger" type="button" id="delBtn">Delete</button>
+    <div class="row"><span class="note" id="queueNote"></span><button class="btn primary" type="submit" value="save">Save</button></div>
+  </div>
+</form></dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+'use strict';
+/* ---------- helpers ---------- */
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+function lsGet(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
+function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+let toastTimer;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 2600); }
+
+const CATS = [['top','Tops'],['bottom','Bottoms'],['dress','Dresses'],['outer','Outerwear'],['shoes','Shoes'],['acc','Accessories']];
+const CAT1 = {top:'Top',bottom:'Bottom',dress:'Dress',outer:'Outerwear',shoes:'Shoes',acc:'Accessory'};
+const VIBES = ['casual','work','formal','party','date','sporty','cozy','street','minimal'];
+
+/* ---------- storage (IndexedDB with in-memory fallback) ---------- */
+const Store = (() => {
+  let db = null, mem = [];
+  const open = () => new Promise(res => {
+    try{
+      const r = indexedDB.open('drape', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('items', {keyPath:'id'});
+      r.onsuccess = () => { db = r.result; res(); };
+      r.onerror = () => res();
+      r.onblocked = () => res();
+    }catch(e){ res(); }
+  });
+  const tx = (mode, fn) => new Promise((res, rej) => {
+    const t = db.transaction('items', mode); const s = t.objectStore('items'); const q = fn(s);
+    t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error);
+  });
+  return {
+    async init(){ await open(); },
+    async all(){ if(!db) return mem.slice(); return (await tx('readonly', s => s.getAll())) || []; },
+    async put(i){ if(!db){ mem = mem.filter(x => x.id !== i.id).concat(i); return; } await tx('readwrite', s => s.put(i)); },
+    async del(id){ if(!db){ mem = mem.filter(x => x.id !== id); return; } await tx('readwrite', s => s.delete(id)); }
+  };
+})();
+
+/* ---------- color ---------- */
+function rgb2hsl(r,g,b){
+  r/=255; g/=255; b/=255;
+  const mx = Math.max(r,g,b), mn = Math.min(r,g,b); let h = 0, s = 0; const l = (mx+mn)/2;
+  if(mx !== mn){
+    const d = mx-mn; s = l > .5 ? d/(2-mx-mn) : d/(mx+mn);
+    h = mx === r ? (g-b)/d + (g<b?6:0) : mx === g ? (b-r)/d + 2 : (r-g)/d + 4; h *= 60;
+  }
+  return {h, s, l};
+}
+function colorInfo(hex){
+  const n = parseInt(hex.slice(1), 16), r = n>>16&255, g = n>>8&255, b = n&255;
+  const {h,s,l} = rgb2hsl(r,g,b); let name, neutral = false;
+  if(l < .13){ name = 'black'; neutral = true; }
+  else if(l > .9 && s < .25){ name = 'white'; neutral = true; }
+  else if(s < .12){ name = l < .38 ? 'charcoal' : l > .72 ? 'light gray' : 'gray'; neutral = true; }
+  else if(h >= 195 && h < 255 && l < .27){ name = 'navy'; neutral = true; }
+  else if(h >= 20 && h < 52 && s < .45 && l > .6){ name = 'beige'; neutral = true; }
+  else if(h >= 10 && h < 45 && l < .36){ name = 'brown'; neutral = true; }
+  else if(h < 15 || h >= 345) name = 'red';
+  else if(h < 40) name = l > .6 ? 'peach' : 'orange';
+  else if(h < 68) name = 'yellow';
+  else if(h < 165) name = 'green';
+  else if(h < 195) name = 'teal';
+  else if(h < 252) name = 'blue';
+  else if(h < 290) name = 'purple';
+  else name = l > .62 ? 'pink' : 'magenta';
+  return {hex, h, s, l, name, neutral};
+}
+const hueDiff = (a,b) => { const d = Math.abs(a-b) % 360; return d > 180 ? 360-d : d; };
+function pairHarmony(a,b){
+  if(a.neutral || b.neutral) return [1, 'neutral base'];
+  const d = hueDiff(a.h, b.h);
+  if(d < 25) return [1.2, 'tone on tone'];
+  if(d < 55) return [1, 'neighbouring colors'];
+  if(d > 150) return [1.2, 'complementary colors'];
+  return [-1.2, 'bold clash'];
+}
+
+/* ---------- image processing ---------- */
+function scaled(img, max){
+  const k = Math.min(1, max / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round((img.naturalWidth || img.width) * k));
+  c.height = Math.max(1, Math.round((img.naturalHeight || img.height) * k));
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
+/* Flood-fill from the border, removing pixels close to the border color. Works for flat-lays on plain floors, beds and walls. */
+function removeBackground(src){
+  const w = src.width, h = src.height;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const ctx = c.getContext('2d'); ctx.drawImage(src, 0, 0);
+  const id = ctx.getImageData(0, 0, w, h), d = id.data;
+  let sr = 0, sg = 0, sb = 0, n = 0; const pts = [];
+  const step = Math.max(1, Math.floor(Math.max(w,h)/80));
+  for(let x = 0; x < w; x += step){ pts.push([x,0],[x,h-1]); }
+  for(let y = 0; y < h; y += step){ pts.push([0,y],[w-1,y]); }
+  for(const [x,y] of pts){ const i = (y*w+x)*4; sr += d[i]; sg += d[i+1]; sb += d[i+2]; n++; }
+  const mr = sr/n, mg = sg/n, mb = sb/n; let v = 0;
+  for(const [x,y] of pts){ const i = (y*w+x)*4; v += (d[i]-mr)**2 + (d[i+1]-mg)**2 + (d[i+2]-mb)**2; }
+  const sd = Math.sqrt(v/n/3);
+  if(sd > 48) return null;
+  const tol = 34 + sd * 1.6, tol2 = tol*tol;
+  const seen = new Uint8Array(w*h), stack = new Int32Array(w*h); let sp = 0, removed = 0;
+  const push = p => { if(!seen[p]){ const i = p*4; const dr = d[i]-mr, dg = d[i+1]-mg, db = d[i+2]-mb; if(dr*dr+dg*dg+db*db <= tol2){ seen[p] = 1; stack[sp++] = p; } } };
+  for(let x = 0; x < w; x++){ push(x); push((h-1)*w+x); }
+  for(let y = 0; y < h; y++){ push(y*w); push(y*w+w-1); }
+  while(sp){
+    const p = stack[--sp]; d[p*4+3] = 0; removed++;
+    const x = p % w, y = (p / w) | 0;
+    if(x > 0) push(p-1); if(x < w-1) push(p+1); if(y > 0) push(p-w); if(y < h-1) push(p+w);
+  }
+  const frac = removed / (w*h);
+  if(frac < .04 || frac > .93) return null;
+  for(let y = 1; y < h-1; y++) for(let x = 1; x < w-1; x++){
+    const p = y*w+x; if(seen[p]) continue;
+    if(seen[p-1] || seen[p+1] || seen[p-w] || seen[p+w]) d[p*4+3] = 140;
+  }
+  ctx.putImageData(id, 0, 0);
+  let x0 = w, y0 = h, x1 = 0, y1 = 0;
+  for(let y = 0; y < h; y++) for(let x = 0; x < w; x++) if(d[(y*w+x)*4+3] > 0){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+  if(x1 <= x0 || y1 <= y0) return null;
+  const pad = 4; x0 = Math.max(0,x0-pad); y0 = Math.max(0,y0-pad); x1 = Math.min(w-1,x1+pad); y1 = Math.min(h-1,y1+pad);
+  const o = document.createElement('canvas'); o.width = x1-x0+1; o.height = y1-y0+1;
+  o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+  return o;
+}
+function dominantColor(canvas){
+  const s = scaled(canvas, 64), ctx = s.getContext('2d'), d = ctx.getImageData(0,0,s.width,s.height).data;
+  const buckets = new Map();
+  for(let i = 0; i < d.length; i += 4){
+    if(d[i+3] < 200) continue;
+    const key = (d[i]>>4)<<8 | (d[i+1]>>4)<<4 | (d[i+2]>>4);
+    const b = buckets.get(key) || [0,0,0,0]; b[0]++; b[1]+=d[i]; b[2]+=d[i+1]; b[3]+=d[i+2]; buckets.set(key,b);
+  }
+  let best = null; for(const b of buckets.values()) if(!best || b[0] > best[0]) best = b;
+  if(!best) return '#808080';
+  const hx = v => Math.round(v/best[0]).toString(16).padStart(2,'0');
+  return '#' + hx(best[1]) + hx(best[2]) + hx(best[3]);
+}
+async function processFile(file){
+  const url = URL.createObjectURL(file);
+  try{
+    const img = new Image(); img.src = url; await img.decode();
+    const base = scaled(img, 560);
+    const cut = removeBackground(base);
+    const useCanvas = cut || base;
+    const hex = dominantColor(useCanvas);
+    return {
+      orig: base.toDataURL('image/jpeg', .85),
+      cut: cut ? cut.toDataURL('image/png') : null,
+      color: colorInfo(hex)
+    };
+  } finally { URL.revokeObjectURL(url); }
+}
+
+/* ---------- sample pieces (drawn, clearly marked) ---------- */
+const VB = {tee:'18 14 164 170', longsleeve:'8 12 184 176', shirt:'8 12 184 176', jacket:'6 10 188 178', hoodie:'6 6 188 180', jeans:'42 10 116 180', trousers:'48 10 104 180', shorts:'36 10 128 106', sneakers:'12 76 182 76', oxfords:'16 82 174 66', dress:'28 8 144 182', cap:'36 46 162 92'};
+function svgUrl(inner, fill, shape){
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VB[shape] || '0 0 200 200'}"><g fill="${fill}" stroke="rgba(0,0,0,.28)" stroke-width="2" stroke-linejoin="round">${inner}</g></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+const SHAPES = {
+  tee: '<path d="M60 30 90 20Q100 38 110 20L140 30 177 64 154 84 138 72V180H62V72L46 84 23 64Z"/><path d="M90 20Q100 38 110 20" fill="none"/>',
+  longsleeve: '<path d="M60 28 90 18Q100 36 110 18L140 28 186 122 163 132 138 82V182H62V82L37 132 14 122Z"/>',
+  shirt: '<path d="M62 26 88 18 100 40 112 18 138 26 186 122 163 132 138 82V182H62V82L37 132 14 122Z"/><path d="M100 40V182" fill="none"/><circle cx="100" cy="70" r="2" fill="rgba(0,0,0,.4)"/><circle cx="100" cy="100" r="2" fill="rgba(0,0,0,.4)"/><circle cx="100" cy="130" r="2" fill="rgba(0,0,0,.4)"/>',
+  jacket: '<path d="M60 26 88 16 100 36 112 16 140 26 188 126 164 136 138 86V184H62V86L36 136 12 126Z"/><path d="M100 36V184" fill="none"/>',
+  hoodie: '<path d="M62 30Q70 10 100 10T138 30L188 124 164 134 138 84V182H62V84L36 134 12 124Z"/><path d="M82 28Q100 52 118 28" fill="none"/><path d="M74 140H126V176H74Z" fill="rgba(0,0,0,.08)"/>',
+  jeans: '<path d="M55 15H145L153 186H109L100 76 91 186H47Z"/><path d="M55 30H145" fill="none"/>',
+  trousers: '<path d="M58 15H142L148 186H106L100 70 94 186H52Z"/><path d="M58 28H142" fill="none"/>',
+  shorts: '<path d="M55 15H145L158 112H108L100 62 92 112H42Z"/><path d="M55 30H145" fill="none"/>',
+  sneakers: '<path d="M18 124Q18 92 52 88L88 82Q108 104 150 104Q188 106 188 128V142H18Z"/><path d="M18 134H188V146H18Z" fill="#f4f4f6"/>',
+  oxfords: '<path d="M22 118Q22 94 50 90L84 86Q104 104 146 106Q184 108 184 128V140H22Z"/><path d="M22 134H184V144H22Z" fill="#2a1d17"/>',
+  dress: '<path d="M76 14 94 14Q100 30 106 14L124 14 130 64 166 186H34L70 64Z"/>',
+  cap: '<path d="M42 114Q42 52 100 52T158 114L192 122Q192 134 158 128H42Z"/>'
+};
+const SAMPLES = [
+  ['White tee','top','tee','#f1f1f3',['casual','minimal','sporty']],
+  ['Black tee','top','tee','#1b1c20',['casual','street','minimal']],
+  ['Blue shirt','top','shirt','#4a78c9',['work','date','formal']],
+  ['Olive hoodie','top','hoodie','#5d6b3b',['cozy','street','casual']],
+  ['Blue jeans','bottom','jeans','#3b5a8c',['casual','date','street']],
+  ['Charcoal trousers','bottom','trousers','#383b42',['work','formal','minimal']],
+  ['Khaki shorts','bottom','shorts','#c2a878',['casual','sporty']],
+  ['White sneakers','shoes','sneakers','#f4f4f6',['casual','sporty','street','minimal']],
+  ['Brown oxfords','shoes','oxfords','#5a3a2a',['work','formal','date']],
+  ['Black jacket','outer','jacket','#202126',['street','party','date','cozy']],
+  ['Red dress','dress','dress','#c23a3a',['party','date']],
+  ['Navy cap','acc','cap','#1d2a4d',['casual','sporty','street']]
+];
+function makeSamples(){
+  return SAMPLES.map(([name,cat,shape,hex,vibes]) => {
+    const u = svgUrl(SHAPES[shape], hex, shape);
+    return {id: uid(), name, cat, vibes, orig: u, cut: u, cutOn: true, color: colorInfo(hex), sample: true, added: Date.now()};
+  });
+}
+
+/* ---------- state ---------- */
+let items = [];
+let filter = 'all';
+let avatar = Object.assign({skin:2, hair:0, style:'short', build:'regular'}, lsGet('drape.avatar', {}));
+let outfit = {};
+const SKIN = ['#f6d7c1','#e9b998','#c98e65','#a2683f','#6e4529','#4a2e1c'];
+const HAIR = ['#1b1b1f','#4b2e1e','#c9a25a','#9a3b22','#aeb2ba','#3346ff'];
+const imgOf = i => (i.cutOn && i.cut) ? i.cut : i.orig;
+const byId = id => items.find(i => i.id === id);
+
+/* ---------- closet view ---------- */
+function renderFilter(){
+  const all = [['all','All'], ...CATS];
+  $('#catFilter').innerHTML = all.map(([k,l]) => `<button class="chip" aria-pressed="${filter===k}" data-f="${k}">${l}</button>`).join('');
+}
+function renderCloset(){
+  const list = items.filter(i => filter === 'all' || i.cat === filter);
+  $('#sampleBanner').hidden = !items.some(i => i.sample);
+  $('#closetGrid').innerHTML = list.length ? list.map(i => `
+    <button class="card" data-id="${i.id}" aria-label="Edit ${esc(i.name)}">
+      <div class="thumb"><img src="${imgOf(i)}" alt="" loading="lazy"></div>
+      <div class="meta"><b>${esc(i.name)}</b>
+        <small><span class="dot" style="background:${esc(i.color.hex)}"></span>${esc(i.color.name)} · ${CAT1[i.cat]}</small>
+        ${i.sample ? '<span class="sample-tag">Sample</span>' : ''}
+      </div>
+    </button>`).join('') : `<div class="empty" style="grid-column:1/-1">Nothing here yet. Tap "Add photos" and pick pictures of your clothes.</div>`;
+}
+
+/* ---------- editor dialog ---------- */
+let editing = null, queue = [];
+function openEditor(item, fromQueue){
+  editing = item;
+  $('#editTitle').textContent = fromQueue ? 'New piece' : 'Edit piece';
+  $('#itemName').value = item.name;
+  $('#colorPick').value = item.color.hex;
+  $('#colorName').textContent = item.color.name;
+  $('#cutToggle').checked = !!(item.cutOn && item.cut);
+  $('#cutToggle').disabled = !item.cut;
+  $('#cutToggle').parentElement.title = item.cut ? '' : 'Background removal was not possible for this photo';
+  $('#catSeg').innerHTML = CATS.map(([k,l]) => `<button type="button" class="chip" aria-pressed="${item.cat===k}" data-cat="${k}">${CAT1[k]}</button>`).join('');
+  $('#vibeSeg').innerHTML = VIBES.map(v => `<button type="button" class="chip" aria-pressed="${item.vibes.includes(v)}" data-v="${v}">${v}</button>`).join('');
+  $('#queueNote').textContent = queue.length ? `${queue.length} more after this` : '';
+  $('#delBtn').hidden = !!fromQueue && false;
+  updatePreview();
+  const dlg = $('#editor'); if(!dlg.open) dlg.showModal();
+}
+function updatePreview(){
+  if(!editing) return;
+  const on = $('#cutToggle').checked && editing.cut;
+  $('#editPreview').innerHTML = `<img src="${on ? editing.cut : editing.orig}" alt="Preview of ${esc(editing.name)}">`;
+}
+$('#catSeg').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if(!b) return; editing.cat = b.dataset.cat; $$('#catSeg .chip').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+$('#vibeSeg').addEventListener('click', e => {
+  const b = e.target.closest('[data-v]'); if(!b) return; const v = b.dataset.v;
+  editing.vibes = editing.vibes.includes(v) ? editing.vibes.filter(x => x !== v) : [...editing.vibes, v];
+  b.setAttribute('aria-pressed', editing.vibes.includes(v));
+});
+$('#cutToggle').addEventListener('change', updatePreview);
+$('#colorPick').addEventListener('input', e => { editing.color = colorInfo(e.target.value); $('#colorName').textContent = editing.color.name; });
+$('#editForm').addEventListener('submit', async e => {
+  const v = e.submitter && e.submitter.value;
+  if(v !== 'save') return;
+  const it = editing;
+  it.name = $('#itemName').value.trim() || `${it.color.name} ${CAT1[it.cat].toLowerCase()}`;
+  it.cutOn = $('#cutToggle').checked;
+  const i = items.findIndex(x => x.id === it.id); if(i < 0) items.push(it); else items[i] = it;
+  renderCloset(); refreshSlots();
+  await Store.put(it);
+});
+$('#editor').addEventListener('close', () => {
+  if(queue.length){ openEditor(queue.shift(), true); return; }
+  editing = null;
+});
+$('#delBtn').addEventListener('click', async () => {
+  const id = editing.id; await Store.del(id); items = items.filter(i => i.id !== id);
+  for(const k of Object.keys(outfit)) if(outfit[k] === id) delete outfit[k];
+  $('#editor').close(); renderCloset(); refreshSlots(); toast('Deleted');
+});
+
+$('#fileInput').addEventListener('change', async e => {
+  const files = [...e.target.files]; e.target.value = '';
+  if(!files.length) return;
+  toast(`Processing ${files.length} photo${files.length > 1 ? 's' : ''}...`);
+  const fresh = [];
+  for(const f of files){
+    try{
+      const r = await processFile(f);
+      fresh.push({id: uid(), name: '', cat: guessCat(f.name), vibes: [], orig: r.orig, cut: r.cut, cutOn: !!r.cut, color: r.color, added: Date.now()});
+    }catch(err){ toast('Could not read ' + f.name); }
+  }
+  if(!fresh.length) return;
+  queue = fresh.slice(1); openEditor(fresh[0], true);
+});
+function guessCat(n){
+  n = (n || '').toLowerCase();
+  if(/jean|pant|trouser|short|skirt|jogger/.test(n)) return 'bottom';
+  if(/shoe|sneaker|boot|sandal|heel/.test(n)) return 'shoes';
+  if(/jacket|coat|hoodie|blazer|sweater/.test(n)) return 'outer';
+  if(/dress|gown/.test(n)) return 'dress';
+  if(/cap|hat|watch|bag|belt|scarf/.test(n)) return 'acc';
+  return 'top';
+}
+$('#catFilter').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if(!b) return; filter = b.dataset.f; renderFilter(); renderCloset(); });
+$('#closetGrid').addEventListener('click', e => { const c = e.target.closest('.card'); if(c){ queue = []; openEditor(byId(c.dataset.id)); } });
+$('#clearSamples').addEventListener('click', async () => {
+  for(const i of items.filter(x => x.sample)) await Store.del(i.id);
+  items = items.filter(i => !i.sample); lsSet('drape.noSamples', true);
+  outfit = {}; renderCloset(); refreshSlots(); $('#suggestOut').innerHTML = ''; toast('Samples cleared');
+});
+
+/* ---------- suggestion engine ---------- */
+const KEYS = {
+  casual:['casual','chill','relax','everyday','easy','college','campus','errand','hangout','simple','friends','weekend'],
+  work:['work','office','meeting','interview','professional','smart','business','presentation','client'],
+  formal:['formal','wedding','ceremony','elegant','fancy','classy','function','reception'],
+  party:['party','club','night out','birthday','celebrat','festival','dance','bash'],
+  date:['date','romantic','anniversary','dinner','cute','valentine','brunch'],
+  sporty:['gym','sport','workout','run','active','football','cricket','yoga','trek','hike','badminton'],
+  cozy:['cozy','comfy','comfort','lazy','home','movie','sleepover','relax'],
+  street:['street','edgy','cool','swag','hip hop','urban','bold','sneakerhead'],
+  minimal:['minimal','clean','neutral','plain','classic','understated']
+};
+const COLORWORDS = ['black','white','gray','grey','navy','beige','brown','red','orange','yellow','green','teal','blue','purple','pink','olive','khaki'];
+function parseVibe(text){
+  const t = ' ' + text.toLowerCase() + ' ';
+  const vibes = Object.keys(KEYS).filter(v => KEYS[v].some(w => t.includes(w)));
+  const colors = COLORWORDS.filter(c => t.includes(c));
+  return {vibes, colors, hot: /\b(hot|summer|sunny|humid)\b/.test(t), cold: /\b(cold|winter|rain|rainy|chilly|breezy|snow)\b/.test(t), text};
+}
+const worn = () => lsGet('drape.worn', []);
+function wornPenalty(id){
+  const day = 864e5, now = Date.now(); let p = 0;
+  for(const w of worn()){ if(!w.ids.includes(id)) continue; const age = (now - w.t) / day; if(age < 2) p = Math.max(p, 2); else if(age < 5) p = Math.max(p, 1); }
+  return p;
+}
+function itemScore(i, q){
+  let s = 0;
+  if(q.vibes.length){
+    const ov = i.vibes.filter(v => q.vibes.includes(v)).length;
+    s += ov * 2 + (i.vibes.length === 0 ? .5 : 0) - (i.vibes.length && !ov ? 1.2 : 0);
+  }
+  if(q.colors.length){
+    const nm = i.color.name; if(q.colors.some(c => nm.includes(c === 'grey' ? 'gray' : c) || (c === 'olive' && i.color.h > 55 && i.color.h < 100) || (c === 'khaki' && nm === 'beige'))) s += 1.5;
+  }
+  return s - wornPenalty(i.id);
+}
+function scoreOutfit(o, q){
+  const main = [o.top, o.bottom, o.dress, o.outer].filter(Boolean);
+  const pieces = [...main, o.shoes].filter(Boolean);
+  let s = pieces.reduce((a,i) => a + itemScore(i,q), 0) / Math.max(1, pieces.length) * 2;
+  const labels = []; let hs = 0, hn = 0;
+  for(let a = 0; a < pieces.length; a++) for(let b = a+1; b < pieces.length; b++){
+    const [v, l] = pairHarmony(pieces[a].color, pieces[b].color); hs += v; hn++; if(pieces[a] === o.top && pieces[b] === o.bottom) labels.push(l);
+  }
+  if(hn) s += hs / hn * 2;
+  if(!o.shoes) s -= 1.5;
+  return {...o, score: s, harmony: labels[0] || (o.dress ? 'single statement piece' : '')};
+}
+function buildOutfits(q){
+  const by = c => items.filter(i => i.cat === c);
+  const tops = by('top'), bottoms = by('bottom'), dresses = by('dress'), outers = by('outer'), shoes = by('shoes'), accs = by('acc');
+  const bases = [];
+  for(const t of tops) for(const b of bottoms) bases.push({top:t, bottom:b});
+  for(const d of dresses) bases.push({dress:d});
+  if(!bases.length) return [];
+  const outOpts = q.hot ? [null] : q.cold ? (outers.length ? outers : [null]) : [null, ...outers];
+  const shoeOpts = shoes.length ? shoes : [null];
+  const all = [];
+  for(const base of bases) for(const o of outOpts) for(const s of shoeOpts){
+    const sc = scoreOutfit({...base, outer:o, shoes:s}, q);
+    sc.score += Math.random() * (q.vibes.length ? .9 : 4);
+    all.push(sc);
+  }
+  all.sort((a,b) => b.score - a.score);
+  const pick = [], use = {};
+  for(const o of all){
+    const key = [o.top, o.bottom, o.dress].filter(Boolean).map(x => x.id).join('+');
+    const tk = (o.top || o.dress).id, bk = o.bottom ? o.bottom.id : tk;
+    if(pick.some(p => [p.top,p.bottom,p.dress].filter(Boolean).map(x => x.id).join('+') === key && (p.outer?.id === o.outer?.id))) continue;
+    if((use[tk] || 0) >= 3 || (use[bk] || 0) >= 3) continue;
+    use[tk] = (use[tk] || 0) + 1; use[bk] = (use[bk] || 0) + 1; pick.push(o);
+    if(pick.length >= 12) break;
+  }
+  for(const o of pick){
+    const ref = [o.top, o.bottom, o.dress, o.outer, o.shoes].filter(Boolean);
+    let best = null, bs = -99;
+    for(const a of accs){ const s = itemScore(a,q) + ref.reduce((x,r) => x + pairHarmony(a.color, r.color)[0], 0) / Math.max(1, ref.length); if(s > bs){ bs = s; best = a; } }
+    if(best && bs > 0) o.acc = best;
+  }
+  return pick;
+}
+let ideas = [], ideaIdx = 0, lastQuery = null;
+function suggest(text){
+  const q = parseVibe(text); lastQuery = q;
+  if(items.length < 2){ $('#suggestOut').innerHTML = `<div class="empty" style="margin-top:16px">Add a few clothes to your closet first. You need at least a top and a bottom, or a dress.</div>`; return; }
+  ideas = buildOutfits(q); ideaIdx = 0;
+  if(!ideas.length){ $('#suggestOut').innerHTML = `<div class="empty" style="margin-top:16px">Drape needs at least one top and one bottom, or one dress. Add those in your closet.</div>`; return; }
+  renderIdea();
+}
+function reasonFor(o, q){
+  const parts = [];
+  const pieces = [o.top, o.bottom, o.dress, o.outer, o.shoes].filter(Boolean);
+  const hit = q.vibes.filter(v => pieces.some(p => p.vibes.includes(v)));
+  if(hit.length) parts.push(`Pieces tagged ${hit.join(' and ')}`);
+  else if(!q.vibes.length) parts.push('A fresh combination from your closet');
+  else parts.push('Closest match from what you own, none of your pieces are tagged for this vibe');
+  if(o.harmony) parts.push(o.harmony);
+  if(q.cold && o.outer) parts.push('layered for the cold');
+  if(q.hot) parts.push('kept light for the heat');
+  if(pieces.every(p => wornPenalty(p.id) === 0)) parts.push('nothing worn in the last few days');
+  return parts.join(' · ');
+}
+function renderIdea(){
+  const o = ideas[ideaIdx]; const out = $('#suggestOut');
+  const cells = [['top',o.top],['bottom',o.bottom],['dress',o.dress],['outer',o.outer],['shoes',o.shoes],['acc',o.acc]].filter(([,i]) => i);
+  out.innerHTML = `<div class="outfit">
+    <div class="row"><h2 style="font-size:20px">${q_title()}</h2><span class="counter">Idea ${ideaIdx+1} of ${ideas.length}</span></div>
+    <div class="outfit-items">${cells.map(([c,i]) => `<div class="o-item"><div class="thumb"><img src="${imgOf(i)}" alt="${esc(i.name)}"></div><small>${CAT1[c]}</small><b title="${esc(i.name)}">${esc(i.name)}</b></div>`).join('')}</div>
+    <p class="why">${esc(reasonFor(o, lastQuery))}</p>
+    <div class="row">
+      <button class="btn primary" id="tryBtn">Try on avatar</button>
+      <button class="btn" id="nextBtn">Another idea</button>
+      <button class="btn" id="wearBtn">I'm wearing this</button>
+    </div></div>`;
+}
+const q_title = () => lastQuery && lastQuery.text.trim() ? `For "${esc(lastQuery.text.trim().slice(0,40))}"` : 'Surprise outfit';
+$('#suggestOut').addEventListener('click', e => {
+  const o = ideas[ideaIdx]; if(!o) return;
+  if(e.target.closest('#nextBtn')){ ideaIdx = (ideaIdx + 1) % ideas.length; renderIdea(); }
+  if(e.target.closest('#tryBtn')){ outfit = {}; for(const k of ['top','bottom','dress','outer','shoes','acc']) if(o[k]) outfit[k] = o[k].id; refreshSlots(); show('tryon'); }
+  if(e.target.closest('#wearBtn')){
+    const ids = [o.top,o.bottom,o.dress,o.outer,o.shoes,o.acc].filter(Boolean).map(i => i.id);
+    const log = worn().filter(w => Date.now() - w.t < 14*864e5); log.push({t: Date.now(), ids}); lsSet('drape.worn', log);
+    toast('Logged. Drape will rest these pieces for a few days.');
+  }
+});
+$('#vibeForm').addEventListener('submit', e => { e.preventDefault(); suggest($('#vibeInput').value); });
+const QUICK = ['Chill college day','Office meeting','Date night','Gym session','Party tonight','Cold rainy day','Hot sunny weekend','Clean minimal'];
+$('#vibeChips').innerHTML = QUICK.map(t => `<button class="chip" data-t="${t}">${t}</button>`).join('');
+$('#vibeChips').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if(!b) return; $('#vibeInput').value = b.dataset.t; suggest(b.dataset.t); });
+
+/* ---------- avatar ---------- */
+function hairSvg(style, col){
+  const f = `fill="${col}"`;
+  switch(style){
+    case 'none': return '';
+    case 'long': return `<path ${f} d="M111 64Q111 26 150 26T189 64V160Q150 172 111 160Z"/>`;
+    case 'bun': return `<circle ${f} cx="150" cy="22" r="14"/><path ${f} d="M114 66Q114 34 150 34T186 66Q176 52 150 52T114 66Z"/>`;
+    case 'curly': return `<g ${f}><circle cx="124" cy="52" r="15"/><circle cx="142" cy="40" r="16"/><circle cx="162" cy="40" r="16"/><circle cx="178" cy="52" r="15"/><circle cx="116" cy="68" r="10"/><circle cx="184" cy="68" r="10"/></g>`;
+    default: return `<path ${f} d="M113 70Q110 30 150 30T187 70Q178 50 150 50T113 70Z"/>`;
+  }
+}
+function renderAvatar(){
+  const skin = SKIN[avatar.skin], bw = {slim:92, regular:108, broad:126}[avatar.build], cx = 150;
+  const L = cx - bw/2, R = cx + bw/2;
+  const img = (id, x, y, w, h, al='xMidYMin meet') => { const it = byId(id); return it ? `<image href="${imgOf(it)}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="${al}"/>` : ''; };
+  let svg = `<svg viewBox="0 0 300 560" role="img" aria-label="Avatar wearing your outfit" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="150" cy="548" rx="80" ry="7" fill="rgba(0,0,0,.12)"/>
+    <rect x="${L-22}" y="124" width="20" height="150" rx="10" fill="${skin}"/>
+    <rect x="${R+2}" y="124" width="20" height="150" rx="10" fill="${skin}"/>
+    <rect x="${L+4}" y="280" width="${bw/2-6}" height="236" rx="${bw/6}" fill="${skin}"/>
+    <rect x="${cx+2}" y="280" width="${bw/2-6}" height="236" rx="${bw/6}" fill="${skin}"/>
+    <ellipse cx="${L+4+(bw/2-6)/2}" cy="522" rx="${bw/4+4}" ry="8" fill="${skin}"/>
+    <ellipse cx="${cx+2+(bw/2-6)/2}" cy="522" rx="${bw/4+4}" ry="8" fill="${skin}"/>
+    <rect x="${L-2}" y="280" width="${bw+4}" height="56" rx="12" fill="#c4c8d2"/>
+    <rect x="${L}" y="118" width="${bw}" height="170" rx="26" fill="#d9dce3"/>
+    ${avatar.style === 'long' ? hairSvg('long', HAIR[avatar.hair]) : ''}
+    <rect x="138" y="94" width="24" height="30" fill="${skin}"/>
+    <ellipse cx="150" cy="68" rx="33" ry="38" fill="${skin}"/>
+    <circle cx="138" cy="68" r="3" fill="#1b1b1f"/><circle cx="162" cy="68" r="3" fill="#1b1b1f"/>
+    <path d="M139 82Q150 91 161 82" fill="none" stroke="#1b1b1f" stroke-width="2.4" stroke-linecap="round"/>`;
+  const behind = avatar.style === 'long';
+  if(outfit.bottom) svg += img(outfit.bottom, 150-(bw+24)/2, 268, bw+24, 250);
+  if(outfit.top) svg += img(outfit.top, 150-(bw+64)/2, 108, bw+64, 190);
+  if(outfit.dress) svg += img(outfit.dress, 150-(bw+54)/2, 110, bw+54, 340);
+  if(outfit.outer) svg += img(outfit.outer, 150-(bw+96)/2, 104, bw+96, 215);
+  if(outfit.shoes) svg += img(outfit.shoes, 150-(bw+44)/2, 496, bw+44, 60, 'xMidYMid meet');
+  if(outfit.acc) svg += img(outfit.acc, 196, 296, 84, 84, 'xMidYMid meet');
+  if(!behind) svg += hairSvg(avatar.style, HAIR[avatar.hair]);
+  else svg += `<path fill="${HAIR[avatar.hair]}" d="M113 70Q110 30 150 30T187 70Q178 50 150 50T113 70Z"/>`;
+  return svg + '</svg>';
+}
+function refreshSlots(){
+  const slots = [['top','Top'],['bottom','Bottom'],['dress','Dress'],['outer','Outerwear'],['shoes','Shoes'],['acc','Accessory']];
+  $('#slots').innerHTML = slots.map(([c,l]) => {
+    const opts = items.filter(i => i.cat === c);
+    return `<div class="field"><label for="slot-${c}">${l}</label><select id="slot-${c}" data-slot="${c}"><option value="">None</option>${opts.map(i => `<option value="${i.id}" ${outfit[c]===i.id?'selected':''}>${esc(i.name)}</option>`).join('')}</select></div>`;
+  }).join('');
+  $('#stage').innerHTML = renderAvatar();
+}
+$('#slots').addEventListener('change', e => {
+  const s = e.target.closest('[data-slot]'); if(!s) return;
+  if(s.value) outfit[s.dataset.slot] = s.value; else delete outfit[s.dataset.slot];
+  if(s.dataset.slot === 'dress' && s.value){ delete outfit.top; delete outfit.bottom; }
+  if((s.dataset.slot === 'top' || s.dataset.slot === 'bottom') && s.value) delete outfit.dress;
+  refreshSlots();
+});
+$('#clearOutfit').addEventListener('click', () => { outfit = {}; refreshSlots(); });
+function swatches(el, colors, key){
+  el.innerHTML = colors.map((c,i) => `<button class="sw" style="background:${c}" aria-label="${key} ${i+1}" aria-pressed="${avatar[key]===i}" data-i="${i}"></button>`).join('');
+  el.onclick = e => { const b = e.target.closest('[data-i]'); if(!b) return; avatar[key] = +b.dataset.i; lsSet('drape.avatar', avatar); swatches(el, colors, key); $('#stage').innerHTML = renderAvatar(); };
+}
+$('#hairStyle').value = avatar.style; $('#build').value = avatar.build;
+$('#hairStyle').addEventListener('change', e => { avatar.style = e.target.value; lsSet('drape.avatar', avatar); $('#stage').innerHTML = renderAvatar(); });
+$('#build').addEventListener('change', e => { avatar.build = e.target.value; lsSet('drape.avatar', avatar); $('#stage').innerHTML = renderAvatar(); });
+swatches($('#skinSw'), SKIN, 'skin'); swatches($('#hairSw'), HAIR, 'hair');
+
+/* ---------- tabs, theme, install ---------- */
+function show(v){
+  $$('.view').forEach(s => s.hidden = s.id !== 'view-' + v);
+  $$('nav.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.view === v));
+  if(location.hash !== '#' + v) history.replaceState(null, '', '#' + v);
+  scrollTo(0,0);
+}
+$('nav.tabs').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if(b) show(b.dataset.view); });
+$('#themeBtn').addEventListener('click', () => {
+  const root = document.documentElement, dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  const cur = root.dataset.theme || (dark ? 'dark' : 'light'); const next = cur === 'dark' ? 'light' : 'dark';
+  root.dataset.theme = next; lsSet('drape.theme', next);
+});
+{ const t = lsGet('drape.theme', null); if(t) document.documentElement.dataset.theme = t; }
+let deferred = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('#installBtn').hidden = false; });
+$('#installBtn').addEventListener('click', async () => { if(!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $('#installBtn').hidden = true; });
+if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+
+/* ---------- boot ---------- */
+(async function(){
+  await Store.init();
+  items = await Store.all();
+  if(!items.length && !lsGet('drape.noSamples', false)){
+    items = makeSamples(); for(const i of items) await Store.put(i);
+  }
+  renderFilter(); renderCloset(); refreshSlots();
+  const h = location.hash.slice(1); if(['closet','suggest','tryon'].includes(h)) show(h);
+})();
+</script>
+</body>
+</html>
