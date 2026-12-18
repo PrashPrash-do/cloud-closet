@@ -146,11 +146,7 @@ dialog::backdrop{background:rgba(10,10,20,.55)}
       <section class="view" id="view-closet">
         <h1 style="font-size:28px">Your closet</h1>
         <p class="lead">Add a photo of each piece. Drape removes the background and picks up the color.</p>
-        <div class="banner" id="sampleBanner" hidden>
-          <span>These are sample pieces so you can try the app. Upload your own, then clear the samples.</span>
-          <button class="btn small" id="clearSamples">Clear samples</button>
-        </div>
-        <div class="toolbar">
+                <div class="toolbar">
           <label class="btn primary" for="fileInput">+ Add photos</label>
           <input class="sr" type="file" id="fileInput" accept="image/*" multiple>
           <div class="chips" id="catFilter" role="group" aria-label="Filter by type"></div>
@@ -368,47 +364,6 @@ async function processFile(file){
   } finally { URL.revokeObjectURL(url); }
 }
 
-/* ---------- sample pieces (drawn, clearly marked) ---------- */
-const VB = {tee:'18 14 164 170', longsleeve:'8 12 184 176', shirt:'8 12 184 176', jacket:'6 10 188 178', hoodie:'6 6 188 180', jeans:'42 10 116 180', trousers:'48 10 104 180', shorts:'36 10 128 106', sneakers:'12 76 182 76', oxfords:'16 82 174 66', dress:'28 8 144 182', cap:'36 46 162 92'};
-function svgUrl(inner, fill, shape){
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VB[shape] || '0 0 200 200'}"><g fill="${fill}" stroke="rgba(0,0,0,.28)" stroke-width="2" stroke-linejoin="round">${inner}</g></svg>`;
-  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-}
-const SHAPES = {
-  tee: '<path d="M60 30 90 20Q100 38 110 20L140 30 177 64 154 84 138 72V180H62V72L46 84 23 64Z"/><path d="M90 20Q100 38 110 20" fill="none"/>',
-  longsleeve: '<path d="M60 28 90 18Q100 36 110 18L140 28 186 122 163 132 138 82V182H62V82L37 132 14 122Z"/>',
-  shirt: '<path d="M62 26 88 18 100 40 112 18 138 26 186 122 163 132 138 82V182H62V82L37 132 14 122Z"/><path d="M100 40V182" fill="none"/><circle cx="100" cy="70" r="2" fill="rgba(0,0,0,.4)"/><circle cx="100" cy="100" r="2" fill="rgba(0,0,0,.4)"/><circle cx="100" cy="130" r="2" fill="rgba(0,0,0,.4)"/>',
-  jacket: '<path d="M60 26 88 16 100 36 112 16 140 26 188 126 164 136 138 86V184H62V86L36 136 12 126Z"/><path d="M100 36V184" fill="none"/>',
-  hoodie: '<path d="M62 30Q70 10 100 10T138 30L188 124 164 134 138 84V182H62V84L36 134 12 124Z"/><path d="M82 28Q100 52 118 28" fill="none"/><path d="M74 140H126V176H74Z" fill="rgba(0,0,0,.08)"/>',
-  jeans: '<path d="M55 15H145L153 186H109L100 76 91 186H47Z"/><path d="M55 30H145" fill="none"/>',
-  trousers: '<path d="M58 15H142L148 186H106L100 70 94 186H52Z"/><path d="M58 28H142" fill="none"/>',
-  shorts: '<path d="M55 15H145L158 112H108L100 62 92 112H42Z"/><path d="M55 30H145" fill="none"/>',
-  sneakers: '<path d="M18 124Q18 92 52 88L88 82Q108 104 150 104Q188 106 188 128V142H18Z"/><path d="M18 134H188V146H18Z" fill="#f4f4f6"/>',
-  oxfords: '<path d="M22 118Q22 94 50 90L84 86Q104 104 146 106Q184 108 184 128V140H22Z"/><path d="M22 134H184V144H22Z" fill="#2a1d17"/>',
-  dress: '<path d="M76 14 94 14Q100 30 106 14L124 14 130 64 166 186H34L70 64Z"/>',
-  cap: '<path d="M42 114Q42 52 100 52T158 114L192 122Q192 134 158 128H42Z"/>'
-};
-const SAMPLES = [
-  ['White tee','top','tee','#f1f1f3',['casual','minimal','sporty']],
-  ['Black tee','top','tee','#1b1c20',['casual','street','minimal']],
-  ['Blue shirt','top','shirt','#4a78c9',['work','date','formal']],
-  ['Olive hoodie','top','hoodie','#5d6b3b',['cozy','street','casual']],
-  ['Blue jeans','bottom','jeans','#3b5a8c',['casual','date','street']],
-  ['Charcoal trousers','bottom','trousers','#383b42',['work','formal','minimal']],
-  ['Khaki shorts','bottom','shorts','#c2a878',['casual','sporty']],
-  ['White sneakers','shoes','sneakers','#f4f4f6',['casual','sporty','street','minimal']],
-  ['Brown oxfords','shoes','oxfords','#5a3a2a',['work','formal','date']],
-  ['Black jacket','outer','jacket','#202126',['street','party','date','cozy']],
-  ['Red dress','dress','dress','#c23a3a',['party','date']],
-  ['Navy cap','acc','cap','#1d2a4d',['casual','sporty','street']]
-];
-function makeSamples(){
-  return SAMPLES.map(([name,cat,shape,hex,vibes]) => {
-    const u = svgUrl(SHAPES[shape], hex, shape);
-    return {id: uid(), name, cat, vibes, orig: u, cut: u, cutOn: true, color: colorInfo(hex), sample: true, added: Date.now()};
-  });
-}
-
 /* ---------- state ---------- */
 let items = [];
 let filter = 'all';
@@ -426,15 +381,13 @@ function renderFilter(){
 }
 function renderCloset(){
   const list = items.filter(i => filter === 'all' || i.cat === filter);
-  $('#sampleBanner').hidden = !items.some(i => i.sample);
   $('#closetGrid').innerHTML = list.length ? list.map(i => `
     <button class="card" data-id="${i.id}" aria-label="Edit ${esc(i.name)}">
       <div class="thumb"><img src="${imgOf(i)}" alt="" loading="lazy"></div>
       <div class="meta"><b>${esc(i.name)}</b>
         <small><span class="dot" style="background:${esc(i.color.hex)}"></span>${esc(i.color.name)} · ${CAT1[i.cat]}</small>
-        ${i.sample ? '<span class="sample-tag">Sample</span>' : ''}
       </div>
-    </button>`).join('') : `<div class="empty" style="grid-column:1/-1">Nothing here yet. Tap "Add photos" and pick pictures of your clothes.</div>`;
+    </button>`).join('') : (items.length ? `<div class="empty" style="grid-column:1/-1">No pieces of this type yet.</div>` : `<div class="empty" style="grid-column:1/-1"><b style="color:var(--ink)">Your closet is empty.</b><br>Tap "Add photos" and pick pictures of your own clothes. Start with a few tops, a couple of bottoms and a pair of shoes. For the cleanest result, lay each piece flat on a plain floor, bed or wall.</div>`);
 }
 
 /* ---------- editor dialog ---------- */
@@ -513,11 +466,6 @@ function guessCat(n){
 }
 $('#catFilter').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if(!b) return; filter = b.dataset.f; renderFilter(); renderCloset(); });
 $('#closetGrid').addEventListener('click', e => { const c = e.target.closest('.card'); if(c){ queue = []; openEditor(byId(c.dataset.id)); } });
-$('#clearSamples').addEventListener('click', async () => {
-  for(const i of items.filter(x => x.sample)) await Store.del(i.id);
-  items = items.filter(i => !i.sample); lsSet('drape.noSamples', true);
-  outfit = {}; renderCloset(); refreshSlots(); $('#suggestOut').innerHTML = ''; toast('Samples cleared');
-});
 
 /* ---------- suggestion engine ---------- */
 const KEYS = {
@@ -739,9 +687,8 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEvent
 (async function(){
   await Store.init();
   items = await Store.all();
-  if(!items.length && !lsGet('drape.noSamples', false)){
-    items = makeSamples(); for(const i of items) await Store.put(i);
-  }
+  for(const i of items.filter(x => x.sample)) await Store.del(i.id);
+  items = items.filter(x => !x.sample);
   renderFilter(); renderCloset(); refreshSlots();
   const h = location.hash.slice(1); if(['closet','suggest','tryon'].includes(h)) show(h);
 })();
