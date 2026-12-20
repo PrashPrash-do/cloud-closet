@@ -130,6 +130,6 @@ const SHAPES = {
 /** A flat colour-coded outline, shown only until the person adds a real photo of the piece. */
 export function placeholderUrl(shape, hex){
   const vb = VB[shape] || '0 0 200 200', [, , vw, vh] = vb.split(' ').map(Number);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${vw * 4}" height="${vh * 4}" viewBox="${vb}"><g fill="${hex}" stroke="rgba(0,0,0,.28)" stroke-width="2" stroke-linejoin="round" opacity=".55" stroke-dasharray="6 4">${SHAPES[shape] || SHAPES.tee}</g></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${vw * 4}" height="${vh * 4}" viewBox="${vb}"><g fill="${hex}" stroke="rgba(38,52,140,.35)" stroke-width="2" stroke-linejoin="round" opacity=".55" stroke-dasharray="6 4">${SHAPES[shape] || SHAPES.tee}</g></svg>`;
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }

@@ -41,6 +41,7 @@ export async function createStage(host){
   const disc = new T.Mesh(new T.CircleGeometry(.6, 48), new T.MeshBasicMaterial({color: 0x26348c, transparent: true, opacity: .15}));
   disc.rotation.x = -Math.PI / 2; disc.position.y = .003; scene.add(disc);
   const root = new T.Group(); scene.add(root);
+  let dirty = true; controls.addEventListener('change', () => { dirty = true; });
 
   const S = {face: null, skin: '#c98e65', hair: '#1b1b1f', style: 'short', build: 'regular', outfit: []};
   let version = 0;
@@ -156,16 +157,16 @@ export async function createStage(host){
     const body = buildBody(bs), head = await buildHead();
     const gs = await Promise.all(S.outfit.map(i => garment(i).catch(() => null)));
     if(v !== version) return;
-    clear(); root.add(body); root.add(head); gs.filter(Boolean).forEach(m => root.add(m));
+    clear(); root.add(body); root.add(head); gs.filter(Boolean).forEach(m => root.add(m)); dirty = true;
   }
 
   function resize(){
     const w = host.clientWidth || 300, h = host.clientHeight || 420;
-    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); dirty = true;
   }
   const ro = new ResizeObserver(resize); ro.observe(host); resize();
   let alive = true;
-  (function loop(){ if(!alive) return; requestAnimationFrame(loop); if(host.clientWidth > 0){ controls.update(); renderer.render(scene, camera); } })();
+  (function loop(){ if(!alive) return; requestAnimationFrame(loop); if(host.clientWidth > 0){ const moved = controls.update(); if(moved || dirty){ renderer.render(scene, camera); dirty = false; } } })();
 
   await rebuild();
   return {
