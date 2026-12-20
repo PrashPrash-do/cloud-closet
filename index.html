@@ -6,6 +6,7 @@
 <title>Drape</title>
 <meta name="description" content="Photograph your clothes, type a vibe, get an outfit, and preview it on your avatar.">
 <meta name="theme-color" content="#3346ff">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js"}}</script>
 <link rel="canonical" href="https://prashprash-do.github.io/drape/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Drape">
@@ -151,6 +152,26 @@ mark.hl{background:var(--soft);color:inherit;padding:1px 6px;margin:0 -6px;borde
 }
 .toast{opacity:0;pointer-events:none}
 .toast.on{opacity:1}
+.stage.stage3d{position:relative;aspect-ratio:3/4;min-height:380px;max-height:78svh;width:100%;padding:0;display:block;overflow:hidden}
+.callout{background:var(--soft);border-radius:var(--radius);padding:14px;display:flex;flex-direction:column;gap:10px}
+.callout h3{font-size:17px}
+.slotbox{display:grid;grid-template-columns:72px 1fr;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--surface)}
+.slotbox .ph{width:72px;height:72px;border-radius:10px;background:var(--bg);border:1px dashed var(--line);display:grid;place-items:center;overflow:hidden;font-size:13px;color:var(--muted);text-align:center;font-weight:500}
+.slotbox .ph img{width:100%;height:100%;object-fit:cover}
+.slotbox .t{display:flex;flex-direction:column;gap:4px;min-width:0}
+.slotbox .t span{font-size:13px;font-weight:500;color:var(--muted)}
+.tips{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
+.tag{display:inline-block;font-size:13px;font-weight:600;color:var(--warn)}
+.status{font-size:14px;font-weight:500;min-height:1.5em}
+.status.err{color:var(--danger)}
+.found{display:grid;gap:8px}
+.found .it{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--surface)}
+.found .it input[type=text]{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 8px;font-size:14px;min-width:0;width:100%}
+.found .it select{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px;font-size:14px}
+textarea{width:100%;min-height:120px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px;font-size:15px;resize:vertical}
+dialog{overflow:auto}
+dialog.wide{width:min(620px,calc(100vw - 24px))}
+a.btn{text-decoration:none;color:inherit}
 </style>
 </head>
 <body>
@@ -181,6 +202,7 @@ mark.hl{background:var(--soft);color:inherit;padding:1px 6px;margin:0 -6px;borde
                 <div class="toolbar">
           <label class="btn primary" for="fileInput">+ Add photos</label>
           <input class="sr" type="file" id="fileInput" accept="image/*" multiple>
+          <button class="btn" id="importBtn" type="button">Import orders</button>
           <div class="chips" id="catFilter" role="group" aria-label="Filter by type"></div>
         </div>
         <div class="grid" id="closetGrid"></div>
@@ -203,10 +225,21 @@ mark.hl{background:var(--soft);color:inherit;padding:1px 6px;margin:0 -6px;borde
       <!-- AVATAR -->
       <section class="view" id="view-tryon" hidden>
         <h1 style="font-size:28px">Your avatar</h1>
-        <p class="lead">Shape it to look like you, then put pieces from your closet on it.</p>
+        <p class="lead">Build a 3D version of you from your photos, then dress it with your own clothes.</p>
         <div class="tryon">
-          <div class="stage" id="stage"></div>
+          <div>
+            <div class="stage stage3d" id="stage"><p class="note" style="padding:16px">Loading your 3D avatar...</p></div>
+            <div class="row" style="margin-top:10px;justify-content:center" id="turnRow">
+              <button class="btn small" data-turn="0">Front</button><button class="btn small" data-turn="face">Face</button><button class="btn small" data-turn="90">Side</button><button class="btn small" data-turn="180">Back</button>
+            </div>
+            <p class="note" id="fallbackNote" hidden>3D is not available on this device, so this is the flat avatar.</p>
+          </div>
           <div class="panel">
+            <div class="callout" id="faceCta">
+              <h3>Make it look like you</h3>
+              <p class="note" id="faceState" style="margin:0">Add a front selfie and the avatar gets your face, skin tone and hair color. Photos are read on your device and never uploaded.</p>
+              <div class="row"><button class="btn primary" id="photosBtn" type="button">Add my photos</button><button class="btn small danger" id="forgetBtn" type="button" hidden>Delete my photos</button></div>
+            </div>
             <div class="field"><span class="lab">Skin tone</span><div class="swatches" id="skinSw"></div></div>
             <div class="field"><span class="lab">Hair color</span><div class="swatches" id="hairSw"></div></div>
             <div class="field"><label for="hairStyle">Hair style</label>
@@ -215,7 +248,12 @@ mark.hl{background:var(--soft);color:inherit;padding:1px 6px;margin:0 -6px;borde
               <select id="build"><option value="slim">Slim</option><option value="regular">Regular</option><option value="broad">Broad</option></select></div>
             <div class="field"><span class="lab">Outfit</span><div class="slots" id="slots"></div></div>
             <div class="row"><button class="btn small" id="clearOutfit">Take everything off</button></div>
-            <p class="note">The avatar shows your photos flat on a mannequin, so you can judge colors and layering. It does not simulate how fabric hangs.</p>
+            <div class="callout">
+              <h3>Want a realistic try-on?</h3>
+              <p class="note" style="margin:0">Free AI try-ons show how a garment actually sits on a body. Download your full-body photo and a garment photo, then upload both on the free CatVTON page. It is for non-commercial use and may have a queue.</p>
+              <div class="row"><button class="btn small" id="dlBody" type="button">Download body photo</button><button class="btn small" id="dlGarment" type="button">Download garment photo</button><a class="btn small" href="https://huggingface.co/spaces/zhengchong/CatVTON" target="_blank" rel="noopener">Open free AI try-on</a></div>
+            </div>
+            <p class="note">The face on the avatar comes from your own photo. Clothes are your photos placed on the body, so you can judge color and fit. They do not show how fabric drapes.</p>
           </div>
         </div>
       </section>
@@ -226,6 +264,8 @@ mark.hl{background:var(--soft);color:inherit;padding:1px 6px;margin:0 -6px;borde
 <dialog id="editor"><form method="dialog" class="dlg" id="editForm">
   <div class="dlg-head"><h2 style="font-size:20px" id="editTitle">Edit piece</h2><button class="btn small" value="cancel" id="editClose" formnovalidate>Close</button></div>
   <div class="preview" id="editPreview"></div>
+  <p class="notice" id="photoNotice" hidden><b>Needs photo.</b> This piece came from an order. The dashed outline is only a stand-in.</p>
+  <div class="row"><label class="btn small" for="photoInput">Add or replace photo</label><input class="sr" type="file" id="photoInput" accept="image/*"></div>
   <p class="notice" id="cutNotice" hidden><b>Background not removed.</b> Retake this photo on a plain floor, bed or wall to get a clean cut-out.</p>
   <label class="chip" style="align-self:flex-start;display:flex;gap:8px;align-items:center"><input type="checkbox" id="cutToggle"> Remove background</label>
   <div class="field"><label for="itemName">Name</label><input type="text" id="itemName" maxlength="40" placeholder="e.g. Black oversized tee"></div>
@@ -237,6 +277,34 @@ mark.hl{background:var(--soft);color:inherit;padding:1px 6px;margin:0 -6px;borde
     <div class="row"><span class="note" id="queueNote"></span><button class="btn primary" type="submit" value="save">Save</button></div>
   </div>
 </form></dialog>
+
+<dialog id="photoDlg" class="wide"><div class="dlg">
+  <div class="dlg-head"><h2 style="font-size:20px">Photos for your avatar</h2><button class="btn small" id="photoClose" type="button">Close</button></div>
+  <p class="note" style="margin:0">Photos are read on this device and are not uploaded. The front photo builds your face. Side photos help match skin and hair color.</p>
+  <div class="found" id="slotList"></div>
+  <h3 style="font-size:16px">For the best likeness</h3>
+  <ul class="tips">
+    <li>Face a window in daylight. Avoid strong shadows on your face.</li>
+    <li>Plain background, and only you in the photo.</li>
+    <li>Hold the camera at eye level, an arm's length away. Very close selfies bend the face.</li>
+    <li>Turn off beauty mode and filters.</li>
+    <li>Glasses off, hair off your forehead, no hat.</li>
+    <li>Relaxed expression with your mouth closed.</li>
+  </ul>
+  <div class="status" id="photoStatus" role="status"></div>
+  <div class="row" style="justify-content:flex-end"><button class="btn primary" id="buildBtn" type="button" disabled>Build my avatar</button></div>
+</div></dialog>
+
+<dialog id="importDlg" class="wide"><div class="dlg">
+  <div class="dlg-head"><h2 style="font-size:20px">Import from an order</h2><button class="btn small" id="importClose" type="button">Close</button></div>
+  <p class="note" style="margin:0">Myntra, Amazon, H&amp;M, Ajio and Flipkart do not share your orders with other apps. Copy the text from your order page or confirmation email, or upload a screenshot of it. Drape reads it on your device.</p>
+  <div class="field"><label for="orderText">Paste order text</label><textarea id="orderText" placeholder="Roadster&#10;Men Black Solid T-shirt&#10;Size: M&#10;&#10;Levi's Men's 511 Slim Fit Jeans (Mid Blue)"></textarea></div>
+  <div class="row"><label class="btn small" for="orderShots">Upload screenshots</label><input class="sr" type="file" id="orderShots" accept="image/*" multiple><button class="btn primary small" id="findBtn" type="button">Find clothes</button></div>
+  <div class="status" id="importStatus" role="status"></div>
+  <div class="found" id="foundList"></div>
+  <p class="note" style="margin:0">Imported pieces show a dashed outline until you add a real photo. Open the piece and choose "Add or replace photo".</p>
+  <div class="row" style="justify-content:flex-end"><button class="btn primary" id="addFound" type="button" hidden>Add to closet</button></div>
+</div></dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -258,25 +326,32 @@ const VIBES = ['casual','work','formal','party','date','sporty','cozy','street',
 
 /* ---------- storage (IndexedDB with in-memory fallback) ---------- */
 const Store = (() => {
-  let db = null, mem = [];
+  let db = null, mem = [], kv = new Map();
   const open = () => new Promise(res => {
     try{
-      const r = indexedDB.open('drape', 1);
-      r.onupgradeneeded = () => r.result.createObjectStore('items', {keyPath:'id'});
+      const r = indexedDB.open('drape', 2);
+      r.onupgradeneeded = () => {
+        const d = r.result;
+        if(!d.objectStoreNames.contains('items')) d.createObjectStore('items', {keyPath:'id'});
+        if(!d.objectStoreNames.contains('kv')) d.createObjectStore('kv');
+      };
       r.onsuccess = () => { db = r.result; res(); };
       r.onerror = () => res();
       r.onblocked = () => res();
     }catch(e){ res(); }
   });
-  const tx = (mode, fn) => new Promise((res, rej) => {
-    const t = db.transaction('items', mode); const s = t.objectStore('items'); const q = fn(s);
+  const tx = (store, mode, fn) => new Promise((res, rej) => {
+    const t = db.transaction(store, mode); const s = t.objectStore(store); const q = fn(s);
     t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error);
   });
   return {
     async init(){ await open(); },
-    async all(){ if(!db) return mem.slice(); return (await tx('readonly', s => s.getAll())) || []; },
-    async put(i){ if(!db){ mem = mem.filter(x => x.id !== i.id).concat(i); return; } await tx('readwrite', s => s.put(i)); },
-    async del(id){ if(!db){ mem = mem.filter(x => x.id !== id); return; } await tx('readwrite', s => s.delete(id)); }
+    async all(){ if(!db) return mem.slice(); return (await tx('items', 'readonly', s => s.getAll())) || []; },
+    async put(i){ if(!db){ mem = mem.filter(x => x.id !== i.id).concat(i); return; } await tx('items', 'readwrite', s => s.put(i)); },
+    async del(id){ if(!db){ mem = mem.filter(x => x.id !== id); return; } await tx('items', 'readwrite', s => s.delete(id)); },
+    async kvGet(k){ if(!db) return kv.get(k) ?? null; return (await tx('kv', 'readonly', s => s.get(k))) ?? null; },
+    async kvSet(k, v){ if(!db){ kv.set(k, v); return; } await tx('kv', 'readwrite', s => s.put(v, k)); },
+    async kvDel(k){ if(!db){ kv.delete(k); return; } await tx('kv', 'readwrite', s => s.delete(k)); }
   };
 })();
 
@@ -400,10 +475,10 @@ async function processFile(file){
 /* ---------- state ---------- */
 let items = [];
 let filter = 'all';
-let avatar = Object.assign({skin:2, hair:0, style:'short', build:'regular'}, lsGet('drape.avatar', {}));
-let outfit = {};
 const SKIN = ['#f6d7c1','#e9b998','#c98e65','#a2683f','#6e4529','#4a2e1c'];
 const HAIR = ['#1b1b1f','#4b2e1e','#c9a25a','#9a3b22','#aeb2ba','#3346ff'];
+let avatar = (() => { const o = lsGet('drape.avatar', {}); return {skinHex: o.skinHex || SKIN[o.skin ?? 2], hairHex: o.hairHex || HAIR[o.hair ?? 0], style: o.style || 'short', build: o.build || 'regular'}; })();
+let outfit = {};
 const imgOf = i => (i.cutOn && i.cut) ? i.cut : i.orig;
 const byId = id => items.find(i => i.id === id);
 
@@ -419,6 +494,7 @@ function renderCloset(){
       <div class="thumb"><img src="${imgOf(i)}" alt="" loading="lazy"></div>
       <div class="meta"><b>${esc(i.name)}</b>
         <small><span class="dot" style="background:${esc(i.color.hex)}"></span>${esc(i.color.name)} · ${CAT1[i.cat]}</small>
+        ${i.needsPhoto ? '<span class="tag">Needs photo</span>' : ''}
       </div>
     </button>`).join('') : (items.length ? `<div class="empty" style="grid-column:1/-1">No pieces of this type yet.</div>` : `<div class="empty" style="grid-column:1/-1"><b style="color:var(--ink)">Your closet is empty.</b><br>Tap "Add photos" and pick pictures of your own clothes. Start with a few tops, a couple of bottoms and a pair of shoes. For the cleanest result, lay each piece flat on a plain floor, bed or wall.</div>`);
 }
@@ -433,7 +509,8 @@ function openEditor(item, fromQueue){
   $('#colorName').textContent = item.color.name;
   $('#cutToggle').checked = !!(item.cutOn && item.cut);
   $('#cutToggle').disabled = !item.cut;
-  $('#cutNotice').hidden = !!item.cut;
+  $('#cutNotice').hidden = !!item.cut || !!item.needsPhoto;
+  $('#photoNotice').hidden = !item.needsPhoto;
   resetDelete();
   $('#cutToggle').parentElement.title = item.cut ? '' : 'Background removal was not possible for this photo';
   $('#catSeg').innerHTML = CATS.map(([k,l]) => `<button type="button" class="chip" aria-pressed="${item.cat===k}" data-cat="${k}">${CAT1[k]}</button>`).join('');
@@ -651,7 +728,7 @@ function hairSvg(style, col){
   }
 }
 function renderAvatar(){
-  const skin = SKIN[avatar.skin], bw = {slim:92, regular:108, broad:126}[avatar.build], cx = 150;
+  const skin = avatar.skinHex, bw = {slim:92, regular:108, broad:126}[avatar.build], cx = 150;
   const L = cx - bw/2, R = cx + bw/2;
   const img = (id, x, y, w, h, al='xMidYMin meet') => { const it = byId(id); return it ? `<image href="${imgOf(it)}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="${al}"/>` : ''; };
   let svg = `<svg viewBox="0 0 300 560" role="img" aria-label="Avatar wearing your outfit" xmlns="http://www.w3.org/2000/svg">
@@ -664,7 +741,7 @@ function renderAvatar(){
     <ellipse cx="${cx+2+(bw/2-6)/2}" cy="522" rx="${bw/4+4}" ry="8" fill="${skin}"/>
     <rect x="${L-2}" y="280" width="${bw+4}" height="56" rx="12" fill="#c4c8d2"/>
     <rect x="${L}" y="118" width="${bw}" height="170" rx="26" fill="#d9dce3"/>
-    ${avatar.style === 'long' ? hairSvg('long', HAIR[avatar.hair]) : ''}
+    ${avatar.style === 'long' ? hairSvg('long', avatar.hairHex) : ''}
     <rect x="138" y="94" width="24" height="30" fill="${skin}"/>
     <ellipse cx="150" cy="68" rx="33" ry="38" fill="${skin}"/>
     <circle cx="138" cy="68" r="3" fill="#1b1b1f"/><circle cx="162" cy="68" r="3" fill="#1b1b1f"/>
@@ -676,8 +753,8 @@ function renderAvatar(){
   if(outfit.outer) svg += img(outfit.outer, 150-(bw+96)/2, 104, bw+96, 215);
   if(outfit.shoes) svg += img(outfit.shoes, 150-(bw+44)/2, 496, bw+44, 60, 'xMidYMid meet');
   if(outfit.acc) svg += img(outfit.acc, 196, 296, 84, 84, 'xMidYMid meet');
-  if(!behind) svg += hairSvg(avatar.style, HAIR[avatar.hair]);
-  else svg += `<path fill="${HAIR[avatar.hair]}" d="M113 70Q110 30 150 30T187 70Q178 50 150 50T113 70Z"/>`;
+  if(!behind) svg += hairSvg(avatar.style, avatar.hairHex);
+  else svg += `<path fill="${avatar.hairHex}" d="M113 70Q110 30 150 30T187 70Q178 50 150 50T113 70Z"/>`;
   return svg + '</svg>';
 }
 function refreshSlots(){
@@ -686,7 +763,7 @@ function refreshSlots(){
     const opts = items.filter(i => i.cat === c);
     return `<div class="field"><label for="slot-${c}">${l}</label><select id="slot-${c}" data-slot="${c}"><option value="">None</option>${opts.map(i => `<option value="${i.id}" ${outfit[c]===i.id?'selected':''}>${esc(i.name)}</option>`).join('')}</select></div>`;
   }).join('');
-  $('#stage').innerHTML = renderAvatar();
+  paint();
 }
 $('#slots').addEventListener('change', e => {
   const s = e.target.closest('[data-slot]'); if(!s) return;
@@ -696,20 +773,166 @@ $('#slots').addEventListener('change', e => {
   refreshSlots();
 });
 $('#clearOutfit').addEventListener('click', () => { outfit = {}; refreshSlots(); });
-function swatches(el, colors, key){
-  el.innerHTML = colors.map((c,i) => `<button class="sw" style="background:${c}" aria-label="${key} ${i+1}" aria-pressed="${avatar[key]===i}" data-i="${i}"></button>`).join('');
-  el.onclick = e => { const b = e.target.closest('[data-i]'); if(!b) return; avatar[key] = +b.dataset.i; lsSet('drape.avatar', avatar); swatches(el, colors, key); $('#stage').innerHTML = renderAvatar(); };
+function swatches(el, colors, key, labels){
+  el.innerHTML = colors.map((c,i) => `<button class="sw" style="background:${c}" aria-label="${labels[i]}" title="${labels[i]}" aria-pressed="${avatar[key]===c}" data-c="${c}"></button>`).join('');
+  el.onclick = e => { const b = e.target.closest('[data-c]'); if(!b) return; avatar[key] = b.dataset.c; lsSet('drape.avatar', avatar); renderSwatches(); paint(); };
+}
+function renderSwatches(){
+  const sk = face ? [face.skin, ...SKIN] : SKIN, hr = face && face.hair ? [face.hair, ...HAIR] : HAIR;
+  swatches($('#skinSw'), sk, 'skinHex', sk.map((_, i) => face && i === 0 ? 'From my photo' : 'Skin tone'));
+  swatches($('#hairSw'), hr, 'hairHex', hr.map((_, i) => face && face.hair && i === 0 ? 'From my photo' : 'Hair color'));
 }
 $('#hairStyle').value = avatar.style; $('#build').value = avatar.build;
-$('#hairStyle').addEventListener('change', e => { avatar.style = e.target.value; lsSet('drape.avatar', avatar); $('#stage').innerHTML = renderAvatar(); });
-$('#build').addEventListener('change', e => { avatar.build = e.target.value; lsSet('drape.avatar', avatar); $('#stage').innerHTML = renderAvatar(); });
-swatches($('#skinSw'), SKIN, 'skin'); swatches($('#hairSw'), HAIR, 'hair');
+$('#hairStyle').addEventListener('change', e => { avatar.style = e.target.value; lsSet('drape.avatar', avatar); paint(); });
+$('#build').addEventListener('change', e => { avatar.build = e.target.value; lsSet('drape.avatar', avatar); paint(); });
+
+
+
+/* ---------- 3D stage and face ---------- */
+let face = null, bodyPhoto = null, stage = null, stage3dFailed = false, stageBusy = null;
+async function ensureStage(){
+  if(stage || stage3dFailed) return stage;
+  if(!stageBusy) stageBusy = (async () => {
+    try{
+      const m = await import('./avatar3d.js'); const host = $('#stage'); host.innerHTML = '';
+      stage = await m.createStage(host); await sync3d();
+    }catch(e){
+      console.warn('3D unavailable', e); stage3dFailed = true;
+      const h = $('#stage'); h.classList.remove('stage3d'); h.innerHTML = renderAvatar(); $('#fallbackNote').hidden = false; $('#turnRow').hidden = true;
+    }
+    return stage;
+  })();
+  return stageBusy;
+}
+function sync3d(){
+  if(!stage) return;
+  const list = Object.entries(outfit).map(([cat, id]) => { const it = byId(id); return it ? {cat: it.cat, name: it.name, img: imgOf(it)} : null; }).filter(Boolean);
+  return stage.set({face, skin: avatar.skinHex, hair: avatar.hairHex, style: avatar.style, build: avatar.build, outfit: list});
+}
+function paint(){ if(stage) sync3d(); else if(stage3dFailed) $('#stage').innerHTML = renderAvatar(); }
+$('#turnRow').addEventListener('click', e => { const b = e.target.closest('[data-turn]'); if(!b || !stage) return; if(b.dataset.turn === 'face') stage.focus('face'); else stage.turn(+b.dataset.turn); });
+function faceUi(){
+  $('#forgetBtn').hidden = !face && !bodyPhoto;
+  $('#photosBtn').textContent = face ? 'Change my photos' : 'Add my photos';
+  $('#faceState').textContent = face ? 'Your face, skin tone and hair color come from your photo. Drag the avatar to turn it around.' : 'Add a front selfie and the avatar gets your face, skin tone and hair color. Photos are read on your device and never uploaded.';
+}
+
+/* photo guide */
+const SLOT_DEFS = [
+  {k:'front', title:'Front, face', req:true, tip:'Look straight into the camera. Relaxed face, mouth closed.'},
+  {k:'left', title:'Left side, 45 degrees', tip:'Turn your head so the camera sees your left ear. Keep your eyes on the camera.'},
+  {k:'right', title:'Right side, 45 degrees', tip:'Same again on the other side.'},
+  {k:'body', title:'Full body', tip:'Head to feet, arms slightly away from your sides, fitted clothes, plain wall. Used for the free AI try-on.'}
+];
+const photoSlots = {front: null, left: null, right: null, body: null};
+function renderSlotList(){
+  $('#slotList').innerHTML = SLOT_DEFS.map(d => `<div class="slotbox"><div class="ph" id="ph-${d.k}">${photoSlots[d.k] ? `<img src="${photoSlots[d.k].url}" alt="">` : (d.req ? 'Required' : 'Optional')}</div>
+    <div class="t"><b>${d.title}${d.req ? '' : ''}</b><span>${d.tip}</span><div class="row"><label class="btn small" for="in-${d.k}">${photoSlots[d.k] ? 'Change' : 'Choose photo'}</label><input class="sr" type="file" id="in-${d.k}" data-slot="${d.k}" accept="image/*"></div></div></div>`).join('');
+  $('#buildBtn').disabled = !photoSlots.front;
+}
+$('#slotList').addEventListener('change', e => {
+  const k = e.target.dataset.slot; const f = e.target.files && e.target.files[0]; if(!k || !f) return;
+  if(photoSlots[k]) URL.revokeObjectURL(photoSlots[k].url);
+  photoSlots[k] = {file: f, url: URL.createObjectURL(f)}; $('#photoStatus').textContent = ''; renderSlotList();
+});
+$('#photosBtn').addEventListener('click', () => { renderSlotList(); $('#photoStatus').textContent = ''; $('#photoDlg').showModal(); });
+$('#photoClose').addEventListener('click', () => $('#photoDlg').close());
+const medianHex = list => { const ch = i => { const v = list.map(h => parseInt(h.slice(1 + i*2, 3 + i*2), 16)).sort((a,b) => a-b); return v[Math.floor(v.length/2)]; }; return '#' + [0,1,2].map(i => ch(i).toString(16).padStart(2,'0')).join(''); };
+$('#buildBtn').addEventListener('click', async () => {
+  const st = $('#photoStatus'), btn = $('#buildBtn'); st.className = 'status'; st.textContent = 'Reading your face. The first time can take a few seconds...'; btn.disabled = true;
+  try{
+    const F = await import('./face.js');
+    const fc = await F.fileToCanvas(photoSlots.front.file, 1024);
+    const lm = await F.detectFace(fc);
+    if(!lm) throw new Error('No face found in the front photo. Try brighter light and look straight at the camera.');
+    const warns = []; const fw = lm[454][0] - lm[234][0];
+    if(fw < .22) warns.push('Your face is small in the photo. Move closer for a better likeness.');
+    const yaw = (lm[1][0] - lm[234][0]) / fw - .5; if(Math.abs(yaw) > .08) warns.push('Your head is turned a little. A straight-on photo matches best.');
+    const an = F.analyze(fc, lm); const skins = [an.skin]; let hair = an.hair;
+    for(const k of ['left', 'right']) if(photoSlots[k]){ try{ const c = await F.fileToCanvas(photoSlots[k].file, 768), l2 = await F.detectFace(c); if(l2){ const a = F.analyze(c, l2); skins.push(a.skin); hair = hair || a.hair; } }catch(e){} }
+    face = {photo: fc.toDataURL('image/jpeg', .9), W: fc.width, H: fc.height, lms: lm.map(p => p.map(v => +v.toFixed(4))), roll: F.roll(lm, fc.width, fc.height), skin: medianHex(skins), hair};
+    await Store.kvSet('face', face);
+    if(photoSlots.body){ const bc = await F.fileToCanvas(photoSlots.body.file, 1024); bodyPhoto = bc.toDataURL('image/jpeg', .9); await Store.kvSet('body', bodyPhoto); }
+    avatar.skinHex = face.skin; if(face.hair) avatar.hairHex = face.hair; lsSet('drape.avatar', avatar);
+    renderSwatches(); faceUi(); await ensureStage(); await paint(); $('#photoDlg').close();
+    toast(warns[0] || 'Your avatar is ready. Drag it to turn it around.');
+  }catch(e){ st.className = 'status err'; st.textContent = e.message || 'Something went wrong. Try another photo.'; }
+  finally{ btn.disabled = !photoSlots.front; }
+});
+$('#forgetBtn').addEventListener('click', async () => {
+  const b = $('#forgetBtn');
+  if(!b.dataset.sure){ b.dataset.sure = '1'; b.textContent = 'Tap again to delete'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Delete my photos'; }, 3500); return; }
+  delete b.dataset.sure; b.textContent = 'Delete my photos';
+  face = null; bodyPhoto = null; await Store.kvDel('face'); await Store.kvDel('body'); renderSwatches(); faceUi(); await paint(); toast('Your photos were deleted from this device');
+});
+
+/* free AI try-on helpers */
+function saveHref(href, name){ const a = document.createElement('a'); a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+$('#dlBody').addEventListener('click', () => { if(!bodyPhoto) return toast('Add a full-body photo first, under "Add my photos"'); saveHref(bodyPhoto, 'my-body-photo.jpg'); });
+$('#dlGarment').addEventListener('click', async () => {
+  const it = byId(outfit.dress || outfit.top || outfit.outer); if(!it) return toast('Put a top or dress on the avatar first');
+  const img = new Image(); img.src = imgOf(it); await img.decode();
+  const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0);
+  saveHref(c.toDataURL('image/jpeg', .92), 'garment.jpg');
+});
+
+/* ---------- import from orders ---------- */
+let found = [];
+function loadScriptOnce(src){ return new Promise((res, rej) => { const t = document.createElement('script'); t.src = src; t.onload = res; t.onerror = () => rej(new Error('Could not load the screenshot reader')); document.head.appendChild(t); }); }
+$('#importBtn').addEventListener('click', () => { $('#importStatus').textContent = ''; $('#importDlg').showModal(); });
+$('#importClose').addEventListener('click', () => $('#importDlg').close());
+async function ocrFiles(files){
+  const st = $('#importStatus'); if(!window.Tesseract) await loadScriptOnce('vendor/tesseract/tesseract.min.js');
+  const worker = await Tesseract.createWorker('eng', 1, {workerPath: 'vendor/tesseract/worker.min.js', corePath: 'vendor/tesseract/', langPath: 'vendor/tesseract/lang', workerBlobURL: false, gzip: true,
+    logger: m => { if(m.status === 'recognizing text') st.textContent = `Reading screenshot... ${Math.round(m.progress * 100)}%`; }});
+  let text = ''; try{ for(const f of files){ const r = await worker.recognize(f); text += r.data.text + '\n'; } } finally { await worker.terminate(); }
+  return text;
+}
+$('#orderShots').addEventListener('change', async e => {
+  const files = [...e.target.files]; e.target.value = ''; if(!files.length) return;
+  const st = $('#importStatus'); st.className = 'status'; st.textContent = 'Loading the screenshot reader. The first time can take a few seconds...';
+  try{ const t = await ocrFiles(files); const box = $('#orderText'); box.value = (box.value ? box.value + '\n' : '') + t.trim(); st.textContent = 'Screenshot read. Check the text, then tap "Find clothes".'; }
+  catch(err){ st.className = 'status err'; st.textContent = err.message || 'Could not read that screenshot. Paste the text instead.'; }
+});
+$('#findBtn').addEventListener('click', async () => {
+  const O = await import('./orders.js'); const st = $('#importStatus');
+  found = O.parseOrderText($('#orderText').value).map(f => ({...f, on: true}));
+  if(!found.length){ st.className = 'status err'; st.textContent = 'No clothes found. Paste the lines with product names, for example "Men Black Solid T-shirt".'; $('#foundList').innerHTML = ''; $('#addFound').hidden = true; return; }
+  st.className = 'status'; st.textContent = `Found ${found.length} piece${found.length > 1 ? 's' : ''}. Fix any names or types, then add them.`;
+  renderFound();
+});
+function renderFound(){
+  $('#foundList').innerHTML = found.map((f, i) => `<div class="it"><input type="checkbox" data-i="${i}" data-k="on" ${f.on ? 'checked' : ''} aria-label="Include ${esc(f.name)}">
+    <div style="min-width:0;display:grid;gap:6px"><input type="text" data-i="${i}" data-k="name" value="${esc(f.name)}" aria-label="Name"><small class="note">${f.colorName ? 'Color: ' + esc(f.colorName) : 'Color not found, you can set it later'}${f.size ? ' · Size ' + esc(f.size) : ''}</small></div>
+    <select data-i="${i}" data-k="cat" aria-label="Type">${CATS.map(([k]) => `<option value="${k}" ${f.cat === k ? 'selected' : ''}>${CAT1[k]}</option>`).join('')}</select></div>`).join('');
+  const n = found.filter(f => f.on).length; $('#addFound').hidden = false; $('#addFound').textContent = `Add ${n} to closet`; $('#addFound').disabled = !n;
+}
+$('#foundList').addEventListener('input', e => { const i = e.target.dataset.i; if(i == null) return; const k = e.target.dataset.k; found[i][k] = k === 'on' ? e.target.checked : e.target.value; if(k === 'on' || k === 'cat') renderFound(); });
+$('#addFound').addEventListener('click', async () => {
+  const O = await import('./orders.js'); const mine = found.filter(f => f.on);
+  for(const f of mine){
+    const hex = f.color || '#8a8d96', shape = O.guessShape(f.name, f.cat), ph = O.placeholderUrl(shape, hex);
+    const it = {id: uid(), name: f.name, cat: f.cat, vibes: f.vibes, orig: ph, cut: null, cutOn: false, color: colorInfo(hex), needsPhoto: true, source: 'order', size: f.size || null, added: Date.now()};
+    items.push(it); await Store.put(it);
+  }
+  renderCloset(); refreshSlots(); $('#importDlg').close(); $('#orderText').value = ''; found = []; $('#foundList').innerHTML = ''; $('#addFound').hidden = true;
+  toast(`Added ${mine.length}. Open each piece to add its photo.`);
+});
+$('#photoInput').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if(!f || !editing) return;
+  try{
+    const r = await processFile(f); editing.orig = r.orig; editing.cut = r.cut; editing.cutOn = !!r.cut; editing.color = r.color; delete editing.needsPhoto;
+    $('#colorPick').value = r.color.hex; $('#colorName').textContent = r.color.name; $('#cutToggle').checked = !!r.cut; $('#cutToggle').disabled = !r.cut;
+    $('#cutNotice').hidden = !!r.cut; $('#photoNotice').hidden = true; updatePreview(); toast('Photo added');
+  }catch(err){ toast('Could not read that photo'); }
+});
 
 /* ---------- tabs, theme, install ---------- */
 function show(v){
   $$('.view').forEach(s => s.hidden = s.id !== 'view-' + v);
   $$('nav.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.view === v));
   if(location.hash !== '#' + v) history.replaceState(null, '', '#' + v);
+  if(v === 'tryon') ensureStage();
   scrollTo(0,0);
 }
 $('nav.tabs').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if(b) show(b.dataset.view); });
@@ -730,7 +953,8 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEvent
   items = await Store.all();
   for(const i of items.filter(x => x.sample)) await Store.del(i.id);
   items = items.filter(x => !x.sample);
-  renderFilter(); renderCloset(); refreshSlots();
+  face = await Store.kvGet('face'); bodyPhoto = await Store.kvGet('body');
+  renderSwatches(); faceUi(); renderFilter(); renderCloset(); refreshSlots();
   const h = location.hash.slice(1); if(['closet','suggest','tryon'].includes(h)) show(h);
 })();
 </script>
