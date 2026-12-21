@@ -42,6 +42,13 @@ export async function createStage(host){
   disc.rotation.x = -Math.PI / 2; disc.position.y = .003; scene.add(disc);
   const root = new T.Group(); scene.add(root);
   let dirty = true; controls.addEventListener('change', () => { dirty = true; });
+  let spinning = null; controls.addEventListener('start', () => { spinning = null; });
+  const UP = new T.Vector3(0, 1, 0);
+  function spinStep(now){
+    const k = Math.min(1, (now - spinning.t0) / spinning.ms), e = 1 - Math.pow(1 - k, 3), ang = (e - spinning.done) * Math.PI * 2; spinning.done = e;
+    const off = camera.position.clone().sub(controls.target).applyAxisAngle(UP, ang); camera.position.copy(controls.target).add(off); controls.update(); dirty = true;
+    if(k >= 1) spinning = null;
+  }
 
   const S = {face: null, skin: '#c98e65', hair: '#1b1b1f', style: 'short', build: 'regular', outfit: []};
   let version = 0;
@@ -166,13 +173,14 @@ export async function createStage(host){
   }
   const ro = new ResizeObserver(resize); ro.observe(host); resize();
   let alive = true;
-  (function loop(){ if(!alive) return; requestAnimationFrame(loop); if(host.clientWidth > 0){ const moved = controls.update(); if(moved || dirty){ renderer.render(scene, camera); dirty = false; } } })();
+  (function loop(){ if(!alive) return; requestAnimationFrame(loop); if(host.clientWidth > 0){ if(spinning) spinStep(performance.now()); const moved = controls.update(); if(moved || dirty){ renderer.render(scene, camera); dirty = false; } } })();
 
   await rebuild();
   return {
     async set(patch){ Object.assign(S, patch); await rebuild(); },
     turn(deg){ const a = deg * Math.PI / 180; controls.target.set(0, .9, 0); camera.position.set(Math.sin(a) * 4.3, 1.0, Math.cos(a) * 4.3); controls.update(); },
     focus(part){ if(part === 'face'){ controls.target.set(0, 1.62, 0); camera.position.set(0, 1.64, 1.05); controls.update(); } },
+    spin(ms = 1100){ if(matchMedia('(prefers-reduced-motion:reduce)').matches) return; spinning = {t0: performance.now(), ms, done: 0}; },
     resize,
     snapshot(){ renderer.render(scene, camera); return cv.toDataURL('image/png'); },
     destroy(){ alive = false; ro.disconnect(); clear(); renderer.dispose(); cv.remove(); }

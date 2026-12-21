@@ -91,7 +91,7 @@ nav.tabs button[aria-selected="true"]{color:var(--accent);background:var(--soft)
 .chip{white-space:nowrap;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:500}
 .chip[aria-pressed="true"],.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;text-align:left;padding:0;display:flex;flex-direction:column}
+.card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;text-align:left;padding:0;display:flex;flex-direction:column}
 button.card:hover{border-color:var(--accent)}
 .thumb{aspect-ratio:1;background:repeating-conic-gradient(var(--bg) 0 25%,var(--surface) 0 50%) 0 0/16px 16px;display:grid;place-items:center}
 .thumb img{width:100%;height:100%;object-fit:contain;padding:8px}
@@ -149,11 +149,23 @@ mark.hl{background:var(--soft);color:inherit;padding:1px 6px;margin:0 -6px;borde
 .stage{background:radial-gradient(circle at 50% 36%,rgb(var(--glow)/.20) 0%,rgb(var(--glow)/.198) 12.5%,rgb(var(--glow)/.1875) 25%,rgb(var(--glow)/.158) 37.5%,rgb(var(--glow)/.10) 50%,rgb(var(--glow)/.042) 62.5%,rgb(var(--glow)/.0125) 75%,rgb(var(--glow)/.0016) 87.5%,rgb(var(--glow)/0) 100%),var(--surface)}
 /* fade overlapping layers as one group (8), transform and opacity only so motion stays smooth (3) */
 @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes wipe{from{clip-path:inset(0 0 100% 0 round 16px)}to{clip-path:inset(-8px -8px -8px -8px round 16px)}}
+@keyframes vt-reveal{from{clip-path:circle(0 at var(--vx,50%) var(--vy,100%))}to{clip-path:circle(150vmax at var(--vx,50%) var(--vy,100%))}}
 @media (prefers-reduced-motion:no-preference){
+  :root{--ease:cubic-bezier(.2,.7,.2,1)}
   dialog[open]{animation:pop .18s ease-out}
-  .outfit{animation:pop .22s ease-out}
+  .outfit{animation:wipe .6s var(--ease) backwards}
+  .outfit .o-item{animation:rise .5s var(--ease) both;animation-delay:calc(var(--i,0)*70ms + 160ms)}
+  .enter>*{animation:rise .45s var(--ease) both;animation-delay:calc(var(--i,0)*45ms)}
   .toast{transition:opacity .2s}
+  ::view-transition-old(root){animation:none}
+  ::view-transition-new(root){animation:vt-reveal .65s var(--ease)}
 }
+/* cursor spotlight (mouse and pen only) */
+.card::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;
+  background:radial-gradient(200px circle at var(--mx,50%) var(--my,50%),rgb(var(--glow)/.20) 0%,rgb(var(--glow)/.17) 15%,rgb(var(--glow)/.115) 35%,rgb(var(--glow)/.05) 55%,rgb(var(--glow)/.012) 75%,transparent 100%)}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){button.card:hover::after{opacity:1}}
 .toast{opacity:0;pointer-events:none}
 .toast.on{opacity:1}
 .stage.stage3d{position:relative;aspect-ratio:3/4;min-height:380px;max-height:78svh;width:100%;padding:0;display:block;overflow:hidden}
@@ -316,6 +328,7 @@ label:has(+ .sr:focus-visible){outline:2px solid var(--accent);outline-offset:2p
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="motion.js" defer></script>
 <script>
 'use strict';
 /* ---------- helpers ---------- */
@@ -574,9 +587,12 @@ $('#delBtn').addEventListener('click', async () => {
   const b = $('#delBtn');
   if(!b.classList.contains('confirm')){ b.textContent = 'Tap again to delete for good'; b.classList.add('confirm'); delTimer = setTimeout(resetDelete, 3500); return; }
   resetDelete();
-  const id = editing.id; await Store.del(id); items = items.filter(i => i.id !== id);
+  const id = editing.id; const gone = editing; await Store.del(id); items = items.filter(i => i.id !== id);
   for(const k of Object.keys(outfit)) if(outfit[k] === id) delete outfit[k];
+  const cardEl = document.querySelector(`#closetGrid .card[data-id="${id}"]`);
+  const rect = cardEl && cardEl.getBoundingClientRect(), thumb = cardEl && cardEl.querySelector('img');
   $('#editor').close(); renderCloset(); refreshSlots(); toast('Deleted');
+  if(window.Motion && rect) Motion.disintegrate(rect, thumb, gone.color && gone.color.hex);
 });
 
 $('#fileInput').addEventListener('change', async e => {
@@ -602,7 +618,7 @@ function guessCat(n){
   if(/cap|hat|watch|bag|belt|scarf/.test(n)) return 'acc';
   return 'top';
 }
-$('#catFilter').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if(!b) return; filter = b.dataset.f; renderFilter(); renderCloset(); });
+$('#catFilter').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if(!b) return; filter = b.dataset.f; renderFilter(); renderCloset(); window.Motion && Motion.stagger($('#closetGrid')); });
 $('#closetGrid').addEventListener('click', e => { const c = e.target.closest('.card'); if(c){ queue = []; openEditor(byId(c.dataset.id)); } });
 
 /* ---------- suggestion engine ---------- */
@@ -713,7 +729,7 @@ function renderIdea(){
   const cells = [['top',o.top],['bottom',o.bottom],['dress',o.dress],['outer',o.outer],['shoes',o.shoes],['acc',o.acc]].filter(([,i]) => i);
   out.innerHTML = `<div class="outfit">
     <div class="row" style="align-items:flex-start"><div style="min-width:0;display:grid;gap:2px">${q_title()}</div><span class="counter">Idea ${ideaIdx+1} of ${ideas.length}</span></div>
-    <div class="outfit-items">${cells.map(([c,i]) => `<div class="o-item"><div class="thumb"><img src="${imgOf(i)}" alt="${esc(i.name)}" decoding="sync"></div><small>${CAT1[c]}</small><b class="mid" title="${esc(i.name)}">${midHtml(i.name)}</b></div>`).join('')}</div>
+    <div class="outfit-items">${cells.map(([c,i]) => `<div class="o-item" style="--i:${cells.findIndex(x => x[0] === c)}"><div class="thumb"><img src="${imgOf(i)}" alt="${esc(i.name)}" decoding="sync"></div><small>${CAT1[c]}</small><b class="mid" title="${esc(i.name)}">${midHtml(i.name)}</b></div>`).join('')}</div>
     <p class="why">${esc(reasonFor(o, lastQuery)).replace(/\u0001(.*?)\u0002/g, '<mark class="hl">$1</mark>')}</p>
     <div class="row">
       <button class="btn primary" id="tryBtn">Try on</button>
@@ -725,7 +741,7 @@ const q_title = () => { const t = lastQuery && lastQuery.text.trim(); return t ?
 $('#suggestOut').addEventListener('click', e => {
   const o = ideas[ideaIdx]; if(!o) return;
   if(e.target.closest('#nextBtn')){ ideaIdx = (ideaIdx + 1) % ideas.length; renderIdea(); }
-  if(e.target.closest('#tryBtn')){ outfit = {}; for(const k of ['top','bottom','dress','outer','shoes','acc']) if(o[k]) outfit[k] = o[k].id; refreshSlots(); show('tryon'); }
+  if(e.target.closest('#tryBtn')){ outfit = {}; for(const k of ['top','bottom','dress','outer','shoes','acc']) if(o[k]) outfit[k] = o[k].id; spinNext = true; refreshSlots(); show('tryon'); }
   if(e.target.closest('#wearBtn')){
     const ids = [o.top,o.bottom,o.dress,o.outer,o.shoes,o.acc].filter(Boolean).map(i => i.id);
     const log = worn().filter(w => Date.now() - w.t < 14*864e5); log.push({t: Date.now(), ids}); lsSet('drape.worn', log);
@@ -825,10 +841,13 @@ async function ensureStage(){
   })();
   return stageBusy;
 }
+let spinNext = false;
 function sync3d(){
   if(!stage) return;
   const list = Object.entries(outfit).map(([cat, id]) => { const it = byId(id); return it ? {cat: it.cat, name: it.name, img: imgOf(it)} : null; }).filter(Boolean);
-  return stage.set({face, skin: avatar.skinHex, hair: avatar.hairHex, style: avatar.style, build: avatar.build, outfit: list});
+  const r = stage.set({face, skin: avatar.skinHex, hair: avatar.hairHex, style: avatar.style, build: avatar.build, outfit: list});
+  if(spinNext){ spinNext = false; Promise.resolve(r).then(() => stage.spin && stage.spin()); }
+  return r;
 }
 function paint(){ if(stage) sync3d(); else if(stage3dFailed) $('#stage').innerHTML = renderAvatar(); }
 $('#turnRow').addEventListener('click', e => { const b = e.target.closest('[data-turn]'); if(!b || !stage) return; if(b.dataset.turn === 'face') stage.focus('face'); else stage.turn(+b.dataset.turn); });
@@ -949,14 +968,22 @@ $('#photoInput').addEventListener('change', async e => {
 });
 
 /* ---------- tabs, theme, install ---------- */
-function show(v){
+function show(v, origin){
+  if(origin && document.startViewTransition && !(window.Motion ? Motion.calm() : matchMedia('(prefers-reduced-motion:reduce)').matches)){
+    document.documentElement.style.setProperty('--vx', origin.x + 'px'); document.documentElement.style.setProperty('--vy', origin.y + 'px');
+    document.startViewTransition(() => showNow(v)); return;
+  }
+  showNow(v);
+}
+function showNow(v){
   $$('.view').forEach(s => s.hidden = s.id !== 'view-' + v);
   $$('nav.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.view === v));
   if(location.hash !== '#' + v) history.replaceState(null, '', '#' + v);
   if(v === 'tryon') ensureStage();
   scrollTo(0,0);
+  if(v === 'closet' && window.Motion) Motion.stagger($('#closetGrid'));
 }
-$('nav.tabs').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if(b) show(b.dataset.view); });
+$('nav.tabs').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if(b){ const r = b.getBoundingClientRect(); show(b.dataset.view, {x: r.left + r.width/2, y: r.top + r.height/2}); } });
 $('#themeBtn').addEventListener('click', () => {
   const root = document.documentElement, dark = matchMedia('(prefers-color-scheme: dark)').matches;
   const cur = root.dataset.theme || (dark ? 'dark' : 'light'); const next = cur === 'dark' ? 'light' : 'dark';
