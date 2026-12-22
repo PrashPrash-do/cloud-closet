@@ -1,7 +1,7 @@
 {
   "name": "Drape - vibe-based outfit picker",
   "short_name": "Drape",
-  "description": "Photograph your clothes, type a vibe, get an outfit, and preview it on your avatar.",
+  "description": "Photograph your clothes, type a vibe, get an outfit, and plan what to pack.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
