@@ -33,4 +33,4 @@ No build step. The only bundled library is Tesseract.js, in `vendor/tesseract`.
 ## Limits
 
 - Shopping apps do not share orders with other apps, so orders are imported from text or screenshots. Item photos cannot be fetched automatically.
-- Data is stored in the browser (IndexedDB and localStorage). Clearing site data deletes the closet and saved trips.
+- Everything is stored on the device in the browser (IndexedDB and localStorage), never on a server. Drape asks the browser to keep it permanently. Use Save backup and Restore backup to move a closet to another device. Clearing site data deletes it.

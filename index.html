@@ -170,6 +170,7 @@ mark.hl{background:var(--soft);color:inherit;padding:1px 6px;margin:0 -6px;borde
 .packlist li .p-thumb{width:44px;height:44px;flex:none}
 .packlist li span.nm{min-width:0;overflow-wrap:anywhere}
 .packlist li input:checked~span.nm{color:var(--muted);text-decoration:line-through}
+.saveinfo{display:grid;gap:12px;margin-top:32px}
 .saved{display:grid;gap:8px;margin-top:32px}
 .saved .row .btn:first-child{flex:1;justify-content:flex-start;text-align:left;min-width:0}
 @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -244,7 +245,10 @@ label:has(+ .sr:focus-visible){outline:2px solid var(--accent);outline-offset:2p
           <div class="chips" id="catFilter" role="group" aria-label="Filter by type"></div>
         </div>
         <div class="catalog" id="closetGrid"></div>
-        <p class="note" style="margin-top:18px">Photos stay on this device. Nothing is uploaded to a server.</p>
+        <div class="saveinfo">
+          <p class="note" id="storeNote" style="margin:0">Photos stay on this device. Nothing is uploaded to a server.</p>
+          <div class="row"><button class="btn small" id="backupBtn" type="button">Save backup</button><label class="btn small" for="restoreInput">Restore backup</label><input class="sr" type="file" id="restoreInput" accept="application/json,.json"></div>
+        </div>
       </section>
 
       <!-- SUGGEST -->
@@ -352,6 +356,7 @@ const Store = (() => {
   });
   return {
     async init(){ await open(); },
+    get onDisk(){ return !!db; },
     async all(){ if(!db) return mem.slice(); return (await tx('items', 'readonly', s => s.getAll())) || []; },
     async put(i){ if(!db){ mem = mem.filter(x => x.id !== i.id).concat(i); return; } await tx('items', 'readwrite', s => s.put(i)); },
     async del(id){ if(!db){ mem = mem.filter(x => x.id !== id); return; } await tx('items', 'readwrite', s => s.delete(id)); },
@@ -833,6 +838,45 @@ $('#packSaved').addEventListener('click', e => {
 });
 renderSaved();
 
+/* ---------- storage: stays on this device, with backup and restore ---------- */
+function setStoreNote(persisted){
+  const n = $('#storeNote');
+  if(!Store.onDisk){ n.textContent = 'This browser is blocking storage, so your closet will be lost when you close the page. Nothing is uploaded anywhere. Use Save backup to keep a copy.'; return; }
+  n.textContent = persisted
+    ? 'Saved on this device and protected from automatic cleanup. Nothing is uploaded to a server.'
+    : 'Saved on this device. Nothing is uploaded to a server. Browsers can clear site data when storage runs low, so use Save backup now and then.';
+}
+$('#backupBtn').addEventListener('click', () => {
+  const data = {app: 'drape', v: 1, saved: new Date().toISOString(), items, trips: lsGet('drape.trips', []), worn: lsGet('drape.worn', [])};
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data)], {type: 'application/json'}));
+  const a = document.createElement('a'); a.href = url; a.download = `drape-backup-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+  toast(`Saved ${items.length} piece${items.length === 1 ? '' : 's'} to a file on this device`);
+});
+const SAFE_IMG = /^data:image\/(?:png|jpeg|webp|svg\+xml)[;,][^"<>\s`]*$/;
+function cleanItem(r){
+  if(!r || typeof r !== 'object' || typeof r.id !== 'string' || !/^[\w-]{1,64}$/.test(r.id)) return null;
+  if(typeof r.orig !== 'string' || !SAFE_IMG.test(r.orig)) return null;
+  const cat = CATS.some(([k]) => k === r.cat) ? r.cat : 'top';
+  const hex = r.color && /^#[0-9a-f]{6}$/i.test(r.color.hex) ? r.color.hex : '#808080';
+  const cut = typeof r.cut === 'string' && SAFE_IMG.test(r.cut) ? r.cut : null;
+  const out = {id: r.id, name: String(r.name ?? '').slice(0, 120), cat, vibes: Array.isArray(r.vibes) ? r.vibes.filter(v => typeof v === 'string' && v in KEYS) : [],
+    orig: r.orig, cut, cutOn: !!(r.cutOn && cut), color: colorInfo(hex), added: Number(r.added) || Date.now()};
+  if(r.needsPhoto) out.needsPhoto = true; if(r.source === 'order') out.source = 'order';
+  return out;
+}
+$('#restoreInput').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if(!f) return;
+  try{
+    if(f.size > 200e6) throw 0;
+    const d = JSON.parse(await f.text()); if(!d || d.app !== 'drape' || !Array.isArray(d.items)) throw 0;
+    const good = d.items.map(cleanItem).filter(Boolean);
+    for(const it of good){ await Store.put(it); const k = items.findIndex(x => x.id === it.id); if(k >= 0) items[k] = it; else items.push(it); }
+    if(Array.isArray(d.trips)){ const have = trips(); const add = d.trips.filter(t => t && typeof t.id === 'string' && Array.isArray(t.days) && !have.some(h => h.id === t.id)); lsSet('drape.trips', [...have, ...add].slice(0, 6)); renderSaved(); }
+    renderCloset(); toast(`Restored ${good.length} piece${good.length === 1 ? '' : 's'}`);
+  }catch(_){ toast('That file is not a Drape backup'); }
+});
+
 /* ---------- import from orders ---------- */
 let found = [];
 function loadScriptOnce(src){ return new Promise((res, rej) => { const t = document.createElement('script'); t.src = src; t.onload = res; t.onerror = () => rej(new Error('Could not load the screenshot reader')); document.head.appendChild(t); }); }
@@ -919,7 +963,8 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEvent
   items = items.filter(x => !x.sample);
   // photos for the removed avatar feature: clear anything an earlier version stored on this device
   try{ await Store.kvDel('face'); await Store.kvDel('body'); localStorage.removeItem('drape.avatar'); }catch(_){}
-  renderFilter(); renderCloset();
+  renderFilter(); renderCloset(); setStoreNote(false);
+  if(navigator.storage && navigator.storage.persist) navigator.storage.persist().then(setStoreNote, () => {});
   const h = location.hash.slice(1); if(['closet','suggest','pack'].includes(h)) show(h);
 })();
 </script>
