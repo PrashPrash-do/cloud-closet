@@ -10,6 +10,8 @@ Drape is a website and an installable phone app (PWA). It runs fully in the brow
 - **Closet from photos.** Upload clothes photos. Drape removes the background, picks the color, and you tag type and vibe.
 - **Closet from orders.** Paste the text of an order or confirmation email (Myntra, Amazon, H&M, Ajio, Flipkart), or upload a screenshot (read on-device with Tesseract OCR). Drape finds the clothes, types and colors. Imported pieces show a dashed outline until you add a real photo.
 - **Vibe suggestions.** Type "chill college day" or "date night in black". Drape builds outfits from vibe tags, color harmony and what you wore recently.
+- **Pack for a trip.** Give a place, dates, weather and plans ("Wed dinner, 2 workouts"). Drape plans an outfit per day, reusing pieces so you pack less, and builds a tick-off packing list. Trips are saved on the device.
+- **Catalog view.** The closet is grouped by type with counts, like a studio lookbook.
 - **Free realistic try-on.** Download your body photo and a garment photo, then use the free CatVTON try-on on Hugging Face.
 
 ## Photos to take for the avatar

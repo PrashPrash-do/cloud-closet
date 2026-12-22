@@ -94,6 +94,7 @@ nav.tabs button[aria-selected="true"]{color:var(--accent);background:var(--soft)
 .card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;text-align:left;padding:0;display:flex;flex-direction:column}
 button.card:hover{border-color:var(--accent)}
 .thumb{aspect-ratio:1;background:repeating-conic-gradient(var(--bg) 0 25%,var(--surface) 0 50%) 0 0/16px 16px;display:grid;place-items:center}
+.card .thumb,.o-item .thumb,.p-thumb{background:var(--surface)}
 .thumb img{width:100%;height:100%;object-fit:contain;padding:8px}
 .meta{padding:12px;display:flex;flex-direction:column;gap:4px;min-width:0}
 .meta b{font-weight:600;min-width:0}
@@ -148,6 +149,39 @@ mark.hl{background:var(--soft);color:inherit;padding:1px 6px;margin:0 -6px;borde
 /* tinted shadows (16) */
 .stage{background:radial-gradient(circle at 50% 36%,rgb(var(--glow)/.20) 0%,rgb(var(--glow)/.198) 12.5%,rgb(var(--glow)/.1875) 25%,rgb(var(--glow)/.158) 37.5%,rgb(var(--glow)/.10) 50%,rgb(var(--glow)/.042) 62.5%,rgb(var(--glow)/.0125) 75%,rgb(var(--glow)/.0016) 87.5%,rgb(var(--glow)/0) 100%),var(--surface)}
 /* fade overlapping layers as one group (8), transform and opacity only so motion stays smooth (3) */
+/* catalog and trip planner */
+.catalog{display:grid;gap:32px}
+.sec{display:flex;align-items:baseline;gap:8px;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.sec h2{font-size:18px}
+.sec .count{font-size:13px;font-weight:600;color:var(--muted);font-variant-numeric:slashed-zero tabular-nums}
+.card{border-color:transparent;background:var(--surface)}
+.pack-form{display:grid;gap:16px;max-width:520px;margin-bottom:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field input[type=date],.field textarea{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:12px;font-size:16px;min-width:0;width:100%;font-family:inherit}
+.field textarea{resize:vertical}
+.check{display:flex;gap:12px;align-items:center;font-size:16px}
+.check input{width:20px;height:20px;accent-color:var(--accent)}
+.trip{display:grid;gap:24px;margin-top:8px}
+.trip-head{display:grid;gap:4px}
+.trip-head .meta-line{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--accent);transform-origin:left;transition:transform .3s var(--ease,ease)}
+.days{display:grid;gap:12px}
+.day{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:grid;gap:12px}
+.day h3{font-size:18px}
+.day .plan{font-size:13px;font-weight:500;color:var(--muted)}
+.strip{display:flex;gap:8px;flex-wrap:wrap}
+.p-thumb{width:64px;height:64px;border-radius:12px;border:1px solid var(--line);display:grid;place-items:center;overflow:hidden}
+.p-thumb img{width:100%;height:100%;object-fit:contain;padding:4px}
+.packlist{display:grid;gap:16px}
+.packlist ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.packlist li label{display:flex;gap:12px;align-items:center;min-width:0}
+.packlist li input{width:20px;height:20px;flex:none;accent-color:var(--accent)}
+.packlist li .p-thumb{width:44px;height:44px;flex:none}
+.packlist li span.nm{min-width:0;overflow-wrap:anywhere}
+.packlist li input:checked~span.nm{color:var(--muted);text-decoration:line-through}
+.saved{display:grid;gap:8px;margin-top:32px}
+.saved .row .btn:first-child{flex:1;justify-content:flex-start;text-align:left;min-width:0}
 @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes rise{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes wipe{from{clip-path:inset(0 0 100% 0 round 16px)}to{clip-path:inset(-8px -8px -8px -8px round 16px)}}
@@ -211,6 +245,7 @@ label:has(+ .sr:focus-visible){outline:2px solid var(--accent);outline-offset:2p
     <nav class="tabs" role="tablist" aria-label="Sections">
       <button role="tab" data-view="closet" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V7a2 2 0 1 0-2-2"/><path d="m12 8-8.5 6a1.6 1.6 0 0 0 .9 2.9h15.2a1.6 1.6 0 0 0 .9-2.9z"/></svg>Closet</button>
       <button role="tab" data-view="suggest" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="m19 16 .7 1.8L21.5 18.5l-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/></svg>Suggest</button>
+      <button role="tab" data-view="pack" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M4 13h16"/></svg>Pack</button>
       <button role="tab" data-view="tryon" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="6" r="3"/><path d="M6 21v-5a6 6 0 0 1 12 0v5"/></svg>Avatar</button>
     </nav>
 
@@ -225,7 +260,7 @@ label:has(+ .sr:focus-visible){outline:2px solid var(--accent);outline-offset:2p
           <button class="btn" id="importBtn" type="button">Import orders</button>
           <div class="chips" id="catFilter" role="group" aria-label="Filter by type"></div>
         </div>
-        <div class="grid" id="closetGrid"></div>
+        <div class="catalog" id="closetGrid"></div>
         <p class="note" style="margin-top:18px">Photos stay on this device. Nothing is uploaded to a server.</p>
       </section>
 
@@ -240,6 +275,25 @@ label:has(+ .sr:focus-visible){outline:2px solid var(--accent);outline-offset:2p
         </form>
         <div class="chips" id="vibeChips" style="margin-bottom:6px"></div>
         <div id="suggestOut"></div>
+      </section>
+
+      <!-- PACK -->
+      <section class="view" id="view-pack" hidden>
+        <h1 style="font-size:32px">Pack for a trip</h1>
+        <p class="lead">Say where you are going and what is planned. Drape picks an outfit for each day and a packing list from your closet.</p>
+        <form class="pack-form" id="packForm">
+          <div class="field"><label for="pkPlace">Where</label><input id="pkPlace" type="text" placeholder="e.g. Goa, Bengaluru" autocomplete="off"></div>
+          <div class="two">
+            <div class="field"><label for="pkStart">Starts</label><input id="pkStart" type="date"></div>
+            <div class="field"><label for="pkDays">Days</label><select id="pkDays"></select></div>
+          </div>
+          <div class="field"><label for="pkWeather">Weather</label><select id="pkWeather"><option value="mild">Mild</option><option value="hot">Hot</option><option value="cold">Cold</option><option value="rainy">Rainy</option></select></div>
+          <div class="field"><label for="pkPlans">Plans</label><textarea id="pkPlans" rows="3" placeholder="e.g. Tue dinner, Wed meeting, 2 workouts"></textarea></div>
+          <label class="check"><input type="checkbox" id="pkCarry"> Carry-on only. Reuse pieces to pack less.</label>
+          <div class="row"><button class="btn primary" type="submit">Build packing list</button></div>
+        </form>
+        <div id="packOut" aria-live="polite"></div>
+        <div id="packSaved"></div>
       </section>
 
       <!-- AVATAR -->
@@ -515,16 +569,19 @@ function renderFilter(){
   const all = [['all','All'], ...CATS];
   $('#catFilter').innerHTML = all.map(([k,l]) => `<button class="chip" aria-pressed="${filter===k}" data-f="${k}">${l}</button>`).join('');
 }
-function renderCloset(){
-  const list = items.filter(i => filter === 'all' || i.cat === filter);
-  $('#closetGrid').innerHTML = list.length ? list.map(i => `
+function cardHtml(i){ return `
     <button class="card" data-id="${i.id}" aria-label="Edit ${esc(i.name)}">
       <div class="thumb"><img src="${imgOf(i)}" alt="" decoding="sync"></div>
       <div class="meta"><b class="mid" title="${esc(i.name)}">${midHtml(i.name)}</b>
         <small><span class="dot" style="background:${esc(i.color.hex)}"></span>${esc(i.color.name)} · ${CAT1[i.cat]}</small>
         ${i.needsPhoto ? '<span class="tag">Needs photo</span>' : ''}
       </div>
-    </button>`).join('') : (items.length ? `<div class="empty" style="grid-column:1/-1">No pieces of this type yet.</div>` : `<div class="empty" style="grid-column:1/-1"><b style="color:var(--ink)">Your closet is empty.</b><br>Tap "Add photos" and pick pictures of your own clothes. Start with a few tops, a couple of bottoms and a pair of shoes. For the cleanest result, lay each piece flat on a plain floor, bed or wall.</div>`);
+    </button>`; }
+function renderCloset(){
+  const list = items.filter(i => filter === 'all' || i.cat === filter);
+  const cats = CATS.filter(([k]) => list.some(i => i.cat === k));
+  $('#closetGrid').innerHTML = list.length ? cats.map(([k, l]) => { const g = list.filter(i => i.cat === k);
+    return `<section aria-label="${l}"><div class="sec"><h2>${l}</h2><span class="count">${g.length}</span></div><div class="grid">${g.map(cardHtml).join('')}</div></section>`; }).join('') : (items.length ? `<div class="empty" style="grid-column:1/-1">No pieces of this type yet.</div>` : `<div class="empty" style="grid-column:1/-1"><b style="color:var(--ink)">Your closet is empty.</b><br>Tap "Add photos" and pick pictures of your own clothes. Start with a few tops, a couple of bottoms and a pair of shoes. For the cleanest result, lay each piece flat on a plain floor, bed or wall.</div>`);
 }
 
 /* ---------- editor dialog ---------- */
@@ -752,6 +809,105 @@ $('#vibeForm').addEventListener('submit', e => { e.preventDefault(); suggest($('
 const QUICK = ['Chill college day','Office meeting','Date night','Gym session','Party tonight','Cold rainy day','Hot sunny weekend','Clean minimal'];
 $('#vibeChips').innerHTML = QUICK.map(t => `<button class="chip" data-t="${t}">${t}</button>`).join('');
 $('#vibeChips').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if(!b) return; $('#vibeInput').value = b.dataset.t; suggest(b.dataset.t); });
+
+/* ---------- trip packer ---------- */
+const WEATHER = {mild: '', hot: 'hot summer', cold: 'cold winter', rainy: 'rainy cold'};
+const WD = ['sun','mon','tue','wed','thu','fri','sat'];
+const WD_RE = /\b(mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b/i;
+const parseDay = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? new Date(+m[1], +m[2]-1, +m[3]) : null; };
+const dayLabel = (start, i) => { if(!start) return 'Day ' + (i+1); const d = new Date(start); d.setDate(d.getDate() + i); return d.toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'}); };
+function assignPlans(text, n, start){
+  const plan = Array(n).fill(''), loose = [];
+  const put = (k, t) => { plan[k] = plan[k] ? plan[k] + ', ' + t : t; };
+  for(const tok of String(text || '').split(/[\n,;]+/).map(x => x.trim()).filter(Boolean)){
+    let k = -1;
+    const w = WD_RE.exec(tok);
+    if(start && w){ const want = WD.indexOf(w[1].slice(0,3).toLowerCase()); for(let i = 0; i < n; i++){ const d = new Date(start); d.setDate(d.getDate() + i); if(d.getDay() === want){ k = i; break; } } }
+    const dm = /\bday\s*(\d+)\b/i.exec(tok); if(k < 0 && dm && +dm[1] >= 1 && +dm[1] <= n) k = +dm[1] - 1;
+    if(k >= 0) put(k, tok); else loose.push(tok);
+  }
+  for(const tok of loose){
+    const cm = /^(\d+)\s*x?\s*(workouts?|gym|runs?|sessions?)\b/i.exec(tok);
+    let left = cm ? Math.min(+cm[1], n) : 1;
+    for(let i = 0; i < n && left > 0; i++) if(!plan[i]){ plan[i] = cm ? cm[2].replace(/s$/i, '') : tok; left--; }
+  }
+  return plan;
+}
+function planTrip(t){
+  const start = parseDay(t.start), plan = assignPlans(t.plans, t.days, start);
+  const packed = new Set(), days = []; let prevTop = null;
+  for(let i = 0; i < t.days; i++){
+    const q = parseVibe((plan[i] || 'casual') + ' ' + WEATHER[t.weather]);
+    const cands = buildOutfits(q); if(!cands.length) break;
+    let best = null, bs = -1e9;
+    for(const o of cands){
+      const ps = [o.top, o.bottom, o.dress, o.outer, o.shoes, o.acc].filter(Boolean);
+      let sc = o.score;
+      for(const x of [o.bottom, o.outer, o.shoes]) if(x && packed.has(x.id)) sc += t.carry ? 3 : 1.2;
+      for(const x of ps) if(!packed.has(x.id)) sc -= t.carry ? 1.2 : .3;
+      const top = o.top || o.dress;
+      if(prevTop && top.id === prevTop.id) sc -= 4;
+      else if(days.some(d => (d.o.top || d.o.dress).id === top.id)) sc -= t.carry ? .5 : 1.5;
+      if(days.some(d => d.o.top === o.top && d.o.bottom === o.bottom && d.o.dress === o.dress)) sc -= 5;
+      if(sc > bs){ bs = sc; best = o; }
+    }
+    [best.top, best.bottom, best.dress, best.outer, best.shoes, best.acc].filter(Boolean).forEach(x => packed.add(x.id));
+    days.push({label: dayLabel(start, i), plan: plan[i], o: best}); prevTop = best.top || best.dress;
+  }
+  return days;
+}
+const slotIds = o => [o.top, o.bottom, o.dress, o.outer, o.shoes, o.acc].filter(Boolean).map(x => x.id);
+function tripHeader(t){
+  const start = parseDay(t.start); const n = t.days.length; let range = `${n} day${n > 1 ? 's' : ''}`;
+  if(start){ const e = new Date(start); e.setDate(e.getDate() + n - 1); const f = d => d.toLocaleDateString('en-US', {month:'short', day:'numeric'}); range = `${f(start)} to ${f(e)} · ${range}`; }
+  return range + (t.carry ? ' · carry-on only' : '') + (t.weather !== 'mild' ? ' · ' + t.weather : '');
+}
+function renderTrip(t){
+  const ids = []; t.days.forEach(d => d.ids.forEach(id => { if(!ids.includes(id) && byId(id)) ids.push(id); }));
+  const mini = id => { const it = byId(id); return it ? `<div class="p-thumb" title="${esc(it.name)}"><img src="${imgOf(it)}" alt="${esc(it.name)}" decoding="sync"></div>` : ''; };
+  const total = ids.length, done = ids.filter(id => t.checked.includes(id)).length;
+  const groups = CATS.map(([k, l]) => [l, ids.filter(id => byId(id).cat === k)]).filter(([, g]) => g.length);
+  $('#packOut').innerHTML = `<div class="trip">
+    <div class="trip-head"><span class="meta-line">${esc(tripHeader(t))}</span><h2>${esc(t.place || 'Your trip')}</h2>
+      <div class="row"><b id="packCount" style="font-variant-numeric:slashed-zero tabular-nums">Packed ${done} of ${total}</b></div>
+      <div class="bar" aria-hidden="true"><i id="packBar" style="transform:scaleX(${total ? done/total : 0})"></i></div></div>
+    <div><div class="sec"><h2>Day by day</h2></div><div class="days">${t.days.map(d => `<div class="day"><div><h3>${esc(d.label)}</h3>${d.plan ? `<span class="plan">${esc(d.plan)}</span>` : ''}</div><div class="strip">${d.ids.map(mini).join('')}</div></div>`).join('')}</div></div>
+    <div><div class="sec"><h2>Packing list</h2><span class="count">${total}</span></div><div class="packlist">${groups.map(([l, g]) => `<div><span class="note">${l}</span><ul>${g.map(id => `<li><label><input type="checkbox" data-pk="${id}" ${t.checked.includes(id) ? 'checked' : ''}>${mini(id)}<span class="nm">${esc(byId(id).name)}</span></label></li>`).join('')}</ul></div>`).join('')}</div></div>
+    <div class="row"><button class="btn" id="packRedo" type="button">New take</button></div></div>`;
+  if(window.Motion) Motion.stagger($('#packOut .days'));
+}
+let curTrip = null;
+const trips = () => lsGet('drape.trips', []);
+function saveTrip(t){ const all = trips().filter(x => x.id !== t.id); all.unshift(t); lsSet('drape.trips', all.slice(0, 6)); renderSaved(); }
+function renderSaved(){
+  const all = trips();
+  $('#packSaved').innerHTML = all.length ? `<div class="saved"><div class="sec"><h2>Saved trips</h2><span class="count">${all.length}</span></div>${all.map(t => `<div class="row"><button class="btn" data-open="${t.id}" type="button">${esc(t.place || 'Trip')} · ${t.days.length} day${t.days.length > 1 ? 's' : ''}</button><button class="btn small" data-del="${t.id}" type="button">Delete</button></div>`).join('')}</div>` : '';
+}
+function buildTrip(){
+  if(items.length < 2){ $('#packOut').innerHTML = `<div class="empty">Add a few clothes to your closet first. You need at least a top and a bottom, or a dress.</div>`; return; }
+  const form = {place: $('#pkPlace').value.trim(), start: $('#pkStart').value, days: +$('#pkDays').value, weather: $('#pkWeather').value, plans: $('#pkPlans').value, carry: $('#pkCarry').checked};
+  const plan = planTrip(form);
+  if(!plan.length){ $('#packOut').innerHTML = `<div class="empty">Drape needs at least one top and one bottom, or one dress, to plan a trip.</div>`; return; }
+  curTrip = {id: 't' + Date.now(), place: form.place, start: form.start, weather: form.weather, carry: form.carry, days: plan.map(d => ({label: d.label, plan: d.plan, ids: slotIds(d.o)})), checked: []};
+  saveTrip(curTrip); renderTrip(curTrip);
+}
+$('#pkDays').innerHTML = Array.from({length: 14}, (_, i) => `<option value="${i+1}"${i === 3 ? ' selected' : ''}>${i+1}</option>`).join('');
+(() => { const d = new Date(); $('#pkStart').value = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; })();
+$('#packForm').addEventListener('submit', e => { e.preventDefault(); buildTrip(); });
+$('#packOut').addEventListener('click', e => { if(e.target.closest('#packRedo')) buildTrip(); });
+$('#packOut').addEventListener('change', e => {
+  const c = e.target.closest('[data-pk]'); if(!c || !curTrip) return;
+  const id = c.dataset.pk; curTrip.checked = c.checked ? [...new Set([...curTrip.checked, id])] : curTrip.checked.filter(x => x !== id);
+  saveTrip(curTrip);
+  const boxes = $$('#packOut [data-pk]'), done = boxes.filter(b => b.checked).length;
+  $('#packCount').textContent = `Packed ${done} of ${boxes.length}`; $('#packBar').style.transform = `scaleX(${boxes.length ? done / boxes.length : 0})`;
+});
+$('#packSaved').addEventListener('click', e => {
+  const o = e.target.closest('[data-open]'), d = e.target.closest('[data-del]');
+  if(o){ const t = trips().find(x => x.id === o.dataset.open); if(t){ curTrip = t; renderTrip(t); scrollTo({top: $('#packOut').offsetTop - 16}); } }
+  if(d){ lsSet('drape.trips', trips().filter(x => x.id !== d.dataset.del)); if(curTrip && curTrip.id === d.dataset.del){ curTrip = null; $('#packOut').innerHTML = ''; } renderSaved(); toast('Trip deleted'); }
+});
+renderSaved();
 
 /* ---------- avatar ---------- */
 function hairSvg(style, col){
@@ -1003,7 +1159,7 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEvent
   items = items.filter(x => !x.sample);
   face = await Store.kvGet('face'); bodyPhoto = await Store.kvGet('body');
   renderSwatches(); faceUi(); renderFilter(); renderCloset(); refreshSlots();
-  const h = location.hash.slice(1); if(['closet','suggest','tryon'].includes(h)) show(h);
+  const h = location.hash.slice(1); if(['closet','suggest','pack','tryon'].includes(h)) show(h);
 })();
 </script>
 </body>
