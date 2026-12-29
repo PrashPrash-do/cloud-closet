@@ -223,6 +223,18 @@ label:has(+ .sr:focus-visible){outline:2px solid var(--accent);outline-offset:2p
 .rail-foot{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:10px}
 .rail-name{min-width:0;flex:0 1 240px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rail-hint{text-align:center;margin:6px 0 0}
+/* login */
+#gateSwitch[hidden]{display:none}
+#gateSwitch{justify-content:center}
+header.top,.top-actions{flex-wrap:wrap}
+#gate{position:fixed;inset:0;z-index:60;overflow:auto;background:var(--bg);display:grid;justify-items:center;align-items:safe center;padding:20px 16px}
+.gate-box{width:min(440px,100%);min-width:0;display:flex;flex-direction:column;gap:12px;text-align:center}
+.gate-box h1{font-size:34px}.gate-box h2{font-size:20px}.gate-box .lead{margin:0}
+.gate-photos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.gate-photos img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px}
+#gateForm{display:flex;flex-direction:column;gap:10px}
+#gateForm input{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:12px;font-size:16px}
+#gateForm .btn{justify-content:center}
 </style>
 </head>
 <body>
@@ -330,6 +342,7 @@ label:has(+ .sr:focus-visible){outline:2px solid var(--accent);outline-offset:2p
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="motion.js" defer></script>
+<script src="auth.js"></script>
 <script>
 'use strict';
 /* ---------- helpers ---------- */
@@ -337,8 +350,8 @@ const $ = (s, r=document) => r.querySelector(s);
 const $$ = (s, r=document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-function lsGet(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
-function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function lsGet(k, d){ try{ const v = localStorage.getItem(Auth.key(k)); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
+function lsSet(k, v){ try{ localStorage.setItem(Auth.key(k), JSON.stringify(v)); }catch(e){} }
 let toastTimer;
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2600); }
 
@@ -351,7 +364,7 @@ const Store = (() => {
   let db = null, mem = [], kv = new Map();
   const open = () => new Promise(res => {
     try{
-      const r = indexedDB.open('drape', 2);
+      const r = indexedDB.open(Auth.db, 2);
       r.onupgradeneeded = () => {
         const d = r.result;
         if(!d.objectStoreNames.contains('items')) d.createObjectStore('items', {keyPath:'id'});
@@ -969,6 +982,7 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEvent
 
 /* ---------- boot ---------- */
 (async function(){
+  await Auth.ready;
   await Store.init();
   items = await Store.all();
   for(const i of items.filter(x => x.sample)) await Store.del(i.id);

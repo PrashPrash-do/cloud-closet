@@ -14,17 +14,10 @@
   grid.before(box);
   const stage = box.querySelector('.rail-stage'), nameEl = box.querySelector('.rail-name'), hint = box.querySelector('.rail-hint');
 
-  // Drawn placeholders, shown only while the closet is empty. They are never saved.
-  const shape = {
-    tee: 'M70 40 40 55 20 90l28 14 8-14v100h88V90l8 14 28-14-20-35-30-15c-4 22-56 22-60 0z',
-    jeans: 'M62 30h76l10 170h-36l-12-115-12 115H52z',
-    jacket: 'M72 35 38 52 22 180h28l8-80v100h84V100l8 80h28L162 52l-34-17-28 50z',
-    dress: 'M78 35h12q10 14 20 0h12l8 50-10 14 40 101H40l40-101-10-14z'
-  };
-  const sample = (name, kind, color) => ({ sample: true, name, src: 'data:image/svg+xml,' + encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220"><path d="${shape[kind]}" fill="${color}"/></svg>`) });
-  const SAMPLES = [sample('Sample tee', 'tee', '#3346ff'), sample('Sample jeans', 'jeans', '#2b4a7a'), sample('Sample jacket', 'jacket', '#b6253d'),
-    sample('Sample dress', 'dress', '#1c7859'), sample('Sample shirt', 'tee', '#d99a2b'), sample('Sample trousers', 'jeans', '#3a3d4d')];
+  // Real example photos (alexeygrigorev/clothing-dataset), shown only while the closet is empty. They are never saved.
+  const SAMPLES = [['tee', 'Example tee'], ['jeans', 'Example jeans'], ['jacket', 'Example jacket'], ['dress', 'Example dress'],
+    ['shirt', 'Example shirt'], ['trousers', 'Example trousers'], ['cardigan', 'Example cardigan'], ['shoes', 'Example shoes']]
+    .map(([file, name]) => ({ sample: true, name, src: `refs/${file}.webp` }));
 
   let list = [], cards = [], pos = 0, target = 0, raf = 0, drag = null, dragged = false;
   const clamp = v => Math.max(0, Math.min(list.length - 1, v));
@@ -66,7 +59,7 @@
       card.append(img); card.dataset.i = i; stage.append(card);
       return card;
     });
-    hint.textContent = empty ? 'These are samples. Add photos to hang your own clothes here.' : 'Swipe to browse. Tap the front piece to edit it.';
+    hint.textContent = empty ? 'These are examples. Add photos to hang your own clothes here.' : 'Swipe to browse. Tap the front piece to edit it.';
     pos = target = list.length ? clamp(empty && !target ? 2 : target) : 0;
     paint();
   }
