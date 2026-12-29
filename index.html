@@ -211,6 +211,18 @@ label:has(+ .sr:focus-visible){outline:2px solid var(--accent);outline-offset:2p
 .mid{display:flex;min-width:0}
 .mid .a{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:pre}
 .mid .z{flex:none;white-space:pre}
+/* 3D rail */
+#rail{margin-bottom:28px}
+.rail-stage{position:relative;height:300px;perspective:900px;transform-style:preserve-3d;overflow:hidden;touch-action:pan-y;cursor:grab;user-select:none;border-radius:var(--radius);
+  background:radial-gradient(70% 60% at 50% 40%,var(--surface),var(--soft))}
+.rail-stage:active{cursor:grabbing}
+.rail-bar{position:absolute;left:4%;right:4%;top:36px;height:6px;border-radius:3px;background:linear-gradient(#fff8,#0005),var(--muted)}
+.rail-card{position:absolute;left:calc(50% - 85px);top:62px;width:170px;height:210px;padding:12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);box-shadow:0 18px 30px rgb(var(--shadow)/.22)}
+.rail-card::before{content:"";position:absolute;left:50%;top:-24px;width:14px;height:22px;margin-left:-7px;border:3px solid var(--muted);border-bottom:0;border-radius:10px 10px 0 0}
+.rail-card img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+.rail-foot{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:10px}
+.rail-name{min-width:0;flex:0 1 240px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rail-hint{text-align:center;margin:6px 0 0}
 </style>
 </head>
 <body>
@@ -968,5 +980,6 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEvent
   const h = location.hash.slice(1); if(['closet','suggest','pack'].includes(h)) show(h);
 })();
 </script>
+<script src="rail.js"></script>
 </body>
 </html>
