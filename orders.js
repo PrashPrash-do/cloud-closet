@@ -103,7 +103,8 @@ export function parseOrderText(text){
     if(prev && /^(men|women|boys|girls|kids|unisex)\b/i.test(name) && prev.length < 28 && !classify(prev) && !NOISE.test(prev) && !/\d/.test(prev)) name = prev.trim() + ' ' + name;
     // Amazon style: drop the long catalogue code in brackets
     name = name.replace(/\([^)]*\b[A-Z0-9]{6,}[^)]*\)/g, '').replace(/\s{2,}/g, ' ').trim();
-    if(name.length > 70) name = name.slice(0, 70).replace(/\s+\S*$/, '');
+    // very long titles lose their middle, never the end where the version and size usually sit
+    if(name.length > 160) name = name.slice(0, 110).replace(/\s+\S*$/, '') + ' \u2026 ' + name.slice(-40).replace(/^\S*\s+/, '');
     const key = name.toLowerCase();
     if(seen.has(key)) continue; seen.add(key);
     const color = findColor(name) || findColor(line) || colorNear(lines, i);

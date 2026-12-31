@@ -6,7 +6,7 @@
     <div class="rail-stage" tabindex="0" role="group" aria-label="3D clothes rail. Use left and right arrow keys."><div class="rail-bar"></div></div>
     <div class="rail-foot">
       <button class="btn small" type="button" data-step="-1" aria-label="Previous piece">&larr;</button>
-      <b class="rail-name" aria-live="polite"></b>
+      <b class="rail-name mid" aria-live="polite" data-full=""></b>
       <button class="btn small" type="button" data-step="1" aria-label="Next piece">&rarr;</button>
     </div>
     <p class="note rail-hint"></p>`;
@@ -33,7 +33,7 @@
     });
     const mid = list[Math.round(pos)];
     const text = mid ? mid.name : '';
-    if(nameEl.textContent !== text) nameEl.textContent = text;
+    if(nameEl.dataset.full !== text){ nameEl.dataset.full = nameEl.title = nameEl.textContent = text; fitMid(nameEl); }
   }
   function glide(){
     cancelAnimationFrame(raf);
@@ -48,18 +48,18 @@
 
   function build(){
     const empty = !items.length;
-    list = empty ? SAMPLES : items.filter(i => filter === 'all' || i.cat === filter).map(i => ({ id: i.id, name: i.name, src: imgOf(i) }));
-    box.hidden = !list.length;
+    list = empty ? SAMPLES : pieceOrder().map(byId).map(i => ({ id: i.id, name: i.name, src: imgOf(i) }));
+    box.hidden = !list.length || (!empty && closetMode !== '3d');
     cards.forEach(c => c.remove());
     cards = list.map((it, i) => {
       const card = document.createElement('button');
       card.type = 'button'; card.className = 'rail-card'; card.tabIndex = -1;
       card.setAttribute('aria-label', it.name);
-      const img = new Image(); img.src = it.src; img.alt = ''; img.draggable = false;
+      const img = new Image(); img.decoding = 'sync'; img.src = it.src; img.alt = ''; img.draggable = false;
       card.append(img); card.dataset.i = i; stage.append(card);
       return card;
     });
-    hint.textContent = empty ? 'These are examples. Add photos to hang your own clothes here.' : 'Swipe to browse. Tap the front piece to edit it.';
+    hint.textContent = empty ? 'These are examples. Add photos to hang your own clothes here.' : 'Swipe to browse. Tap the front piece to take it down.';
     pos = target = list.length ? clamp(empty && !target ? 2 : target) : 0;
     paint();
   }
@@ -78,7 +78,7 @@
     if(!card || dragged) return;
     const i = +card.dataset.i;
     if(i !== Math.round(pos)) return go(i);
-    if(list[i].id){ queue = []; openEditor(byId(list[i].id)); }
+    if(list[i].id){ queue = []; openPiece(list[i].id, card); }
   });
   stage.addEventListener('keydown', e => {
     if(e.key === 'ArrowLeft' || e.key === 'ArrowRight'){ e.preventDefault(); go(Math.round(target) + (e.key === 'ArrowLeft' ? -1 : 1)); }
@@ -86,10 +86,10 @@
   });
   box.addEventListener('click', e => { const b = e.target.closest('[data-step]'); if(b) go(Math.round(target) + +b.dataset.step); });
   addEventListener('resize', paint);
-  new ResizeObserver(() => paint()).observe(stage);
+  new ResizeObserver(() => { paint(); fitMid(nameEl); }).observe(stage);
 
   // Redraw the rail whenever the closet grid redraws.
   const original = renderCloset;
   renderCloset = function(){ original(); build(); };
-  build();
+  box.hidden = true;
 })();

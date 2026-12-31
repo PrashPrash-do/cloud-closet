@@ -21,8 +21,8 @@ const Auth = (() => {
       <div class="gate-photos">${['tee','jeans','jacket','dress','shoes','shirt','cardigan','trousers'].map(n => `<img src="refs/${n}.webp" alt="Example ${n}">`).join('')}</div>
       <form id="gateForm">
         <h2></h2>
-        <input name="user" placeholder="Your name" autocomplete="username" required maxlength="30">
-        <input name="pass" type="password" placeholder="Password (6 or more characters)" required minlength="6">
+        <input name="user" placeholder="Your name" autocomplete="username" required maxlength="30" aria-label="Your name">
+        <input name="pass" type="password" placeholder="Password (6 or more characters)" required minlength="6" aria-label="Password">
         <button class="btn primary" type="submit"></button>
         <p class="status err" role="alert"></p>
       </form>

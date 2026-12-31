@@ -15,12 +15,13 @@
     });
   }, {passive: true});
 
-  /* Staggered entrance for a grid of cards. */
-  function stagger(box){
-    if(!box || calm()) return;
-    [...box.children].forEach((c, i) => c.style.setProperty('--i', Math.min(i, 10)));
-    box.classList.remove('enter'); void box.offsetWidth; box.classList.add('enter');
-    clearTimeout(box._t); box._t = setTimeout(() => box.classList.remove('enter'), 1100);
+  /* Staggered entrance for cards that are new on screen. */
+  function stagger(list){
+    if(!list || calm()) return;
+    const els = [...list];
+    els.forEach((c, i) => { c.style.setProperty('--i', Math.min(i, 10)); c.classList.remove('enter'); });
+    if(els[0]) void els[0].offsetWidth;
+    els.forEach(c => { c.classList.add('enter'); c.addEventListener('animationend', () => c.classList.remove('enter'), {once: true}); });
   }
 
   /* Particle disintegration: the deleted piece breaks into specks of its own colours and drifts away. */
@@ -48,8 +49,10 @@
     (function frame(now){
       const k = (now - t0) / T; g.clearRect(0, 0, cv.width, cv.height);
       if(k >= 1){ cv.remove(); return; }
+      // the specks move on their own timing but fade as one layer, so overlapping ones never show through each other
+      cv.style.opacity = 1 - ease(Math.max(0, (k - .3) / .7));
       for(const p of ps){
-        const kk = Math.max(0, (k - p.d) / (1 - p.d)); if(kk <= 0){ g.globalAlpha = 1; } else g.globalAlpha = 1 - ease(kk);
+        const kk = Math.max(0, (k - p.d) / (1 - p.d));
         const e = ease(kk), sec = kk * T / 1000;
         g.fillStyle = p.col; const sz = p.s * (1 - .5 * e);
         g.fillRect(p.x + p.vx * sec * 1.1, p.y + p.vy * sec + 60 * sec * sec, sz, sz);
@@ -58,5 +61,39 @@
     })(t0);
   }
 
-  window.Motion = {stagger, disintegrate, calm};
+  /* The rail: each hanger is a damped pendulum. Frames are drawn only while something is still moving. */
+  const swings = new Map();
+  let frame = 0, before = 0;
+  function kick(el, push){
+    if(!el || calm()) return;
+    const s = swings.get(el) || {a: 0, v: 0};
+    s.v = Math.max(-90, Math.min(90, s.v + push)); swings.set(el, s);
+    if(!frame){ before = 0; frame = requestAnimationFrame(swing); }
+  }
+  function swing(now){
+    const dt = before ? Math.min(Math.max(now - before, 0) / 1000, 1 / 30) : 1 / 60; before = now;
+    swings.forEach((s, el) => {
+      s.v += (-32 * s.a - 1.8 * s.v) * dt; s.a += s.v * dt;   // quick to start, long to settle
+      if(!el.isConnected || (Math.abs(s.a) < .08 && Math.abs(s.v) < .6)){ el.style.transform = ''; swings.delete(el); return; }
+      el.style.transform = `rotate(${s.a.toFixed(2)}deg)`;
+    });
+    frame = swings.size ? requestAnimationFrame(swing) : 0;
+  }
+  const hangOf = peg => peg && peg.querySelector('.hang');
+  /* Brushing: a pointer or a sideways finger pushes the piece it passes, and that one nudges its neighbours. */
+  let bx = 0, bt = -1e9;
+  addEventListener('pointermove', e => {
+    if(!e.target.closest || !e.target.closest('.rail')) return;
+    const dx = e.timeStamp - bt > 120 ? 0 : e.clientX - bx; bx = e.clientX; bt = e.timeStamp;
+    const under = dx && document.elementFromPoint(e.clientX, e.clientY), peg = under && under.closest('.rail .peg');
+    if(!peg) return;
+    const push = Math.max(-40, Math.min(40, -dx * 1.2));
+    kick(hangOf(peg), push); kick(hangOf(peg.previousElementSibling), push * .3); kick(hangOf(peg.nextElementSibling), push * .3);
+  }, {passive: true});
+  function swingIn(list){
+    if(!list || calm()) return;
+    [...list].forEach((peg, i) => setTimeout(() => kick(hangOf(peg), i % 2 ? -34 : 34), Math.min(i, 12) * 45));
+  }
+
+  window.Motion = {stagger, swingIn, disintegrate, calm};
 })();
