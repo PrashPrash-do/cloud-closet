@@ -1,0 +1,14 @@
+{
+  "name": "drape",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "eslint ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "eslint-plugin-html": "^8.2.1",
+    "globals": "^17.15.1"
+  }
+}
